@@ -18,4 +18,6 @@
   <symbol id="check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.7"/><path d="m8 12 2.6 2.7 5.3-5.6"/></g></symbol>
   <symbol id="crypto" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 8.2 8-4.7 8 4.7-8 4.6-8-4.6Zm0 0V16l8 4.5 8-4.5V8.2M12 12.8v7.7"/><path d="m8 5.8 8 4.7"/></g></symbol>
   <symbol id="dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 2.8 2.9 5.8 6.4.9-4.6 4.5 1.1 6.4-5.8-3-5.8 3 1.1-6.4L2.7 9.5l6.4-.9L12 2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m14.9 5 4.1 4.1M4.5 19.5l1.2-4.6L16.8 3.8a1.7 1.7 0 0 1 2.4 0l1 1a1.7 1.7 0 0 1 0 2.4L9.1 18.3l-4.6 1.2Z"/><path d="M13 20h7"/></g></symbol>
 </svg>

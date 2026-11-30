@@ -16,7 +16,7 @@ REQUIRED_FILES = (
     "rakmarket/store.py", "rakmarket/schema.sql", "rakmarket/bot.py",
     "rakmarket/crypto.py", "rakmarket/security.py", "rakmarket/release.py",
     "web/index.html", "web/style.css", "web/app.js", "web/icons.svg", "web/logo.webp",
-    *(f"web/backgrounds/{name}.webp" for name in ("market", "sell", "orders", "wallet", "profile", "admin")),
+    *(f"web/backgrounds/{name}.webp" for name in ("market", "sell", "orders", "wallet", "profile", "admin", "seller", "reviews", "listing", "topup", "secure", "support")),
 )
 
 

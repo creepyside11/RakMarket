@@ -4,37 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b10">
-<meta name="rakmarket-release" content="2026.11.30-r7">
+<meta name="rakmarket-release" content="2026.11.30-r8">
 <meta name="description" content="RakMarket — маркетплейс аккаунтов Black Russia">
 <title>RakMarket — маркетплейс</title>
 <link rel="icon" href="/assets/logo.webp">
-<link rel="stylesheet" href="/assets/style.css?v=2026.11.30-r7">
+<link rel="stylesheet" href="/assets/style.css?v=2026.11.30-r8">
 <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-<script src="/assets/app.js?v=2026.11.30-r7" defer></script>
+<script src="/assets/app.js?v=2026.11.30-r8" defer></script>
 </head>
 <body>
 <div class="ambient"></div>
 <div class="shell">
 <header class="topbar">
-  <div class="brand"><img class="brand-avatar" src="/assets/logo.webp" alt="RakMarket"><div class="brand-title"><strong><span class="brand-rak">Rak</span><span class="brand-market">Market</span></strong><small>BLACK RUSSIA MARKET</small></div></div>
+  <div class="brand"><img class="brand-avatar" src="/assets/logo.webp" alt="RakMarket"><div class="brand-title"><strong><span class="brand-rak">Rak</span><span class="brand-market">Market</span></strong></div></div>
   <button id="balance-pill" class="balance-pill" type="button" data-nav="wallet"><span>Баланс</span><strong id="top-balance">— ₽</strong></button>
 </header>
 <main>
 <section id="notice" class="notice" hidden><strong id="notice-title"></strong><p id="notice-text"></p><button id="retry" class="button secondary" hidden>Повторить</button></section>
 <section id="market" class="page">
   <div class="hero">
-    <div class="hero-body"><span class="eyebrow"><span class="status-dot"></span> BLACK RUSSIA</span><h1>Твой следующий<br><em>аккаунт.</em></h1>
-    <p>Покупай и продавай на RakMarket.<br>Все сделки и баланс — в одном месте.</p>
+    <div class="hero-body"><h1>Твой следующий<br><em>аккаунт.</em></h1>
+    <p>Аккаунты Black Russia.<br>Покупай и продавай в одном месте.</p>
     <button class="button primary" type="button" data-nav="sell"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg><span>Выставить аккаунт</span></button></div>
 
   </div>
   <div class="summary"><div class="summary-wallet"><svg class="icon mini-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#ruble"></use></svg><strong>Рубли</strong><small>Удобный баланс</small></div><div class="summary-orders"><svg class="icon mini-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg><strong>Резерв</strong><small>До подтверждения</small></div><div class="summary-support"><svg class="icon mini-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#support"></use></svg><strong>Поддержка</strong><small>В Telegram</small></div></div>
-  <div class="heading"><div><span class="eyebrow">ВИТРИНА</span><h2>Аккаунты <span id="catalog-count" class="count">0</span></h2></div><button id="reload" class="icon-button" aria-label="Обновить каталог"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg></button></div>
+  <div class="heading"><div><h2>Аккаунты <span id="catalog-count" class="count">0</span></h2></div><button id="reload" class="icon-button" aria-label="Обновить каталог"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg></button></div>
   <div class="filters"><label class="search"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg><input id="search" placeholder="Найти аккаунт или сервер" autocomplete="off"></label><select id="sort" aria-label="Сортировка"><option value="new">Новые</option><option value="cheap">Дешевле</option><option value="expensive">Дороже</option><option value="level">Уровень</option></select></div>
   <div id="catalog" class="grid" aria-live="polite"></div>
 </section>
 <section id="sell" class="page themed-page" hidden>
-  <div class="page-head"><span class="eyebrow">ПРОДАЖА</span><h1>Новое объявление</h1><p>Расскажи покупателю об аккаунте Black Russia.</p></div>
+  <div class="page-head"><h1>Новое объявление</h1><p>Расскажи покупателю об аккаунте Black Russia.</p></div>
   <form id="sell-form" class="panel form">
     <label>Название<input name="title" placeholder="Например: 42 LVL, богатый аккаунт" minlength="3" maxlength="100" required></label>
     <label>Сервер<input name="server" placeholder="Название или номер сервера" maxlength="60" required></label>
@@ -49,12 +49,12 @@
   <div class="heading"><h2>Мои объявления</h2></div><div id="my-listings" class="stack"></div>
 </section>
 <section id="orders" class="page themed-page" hidden>
-  <div class="page-head"><span class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</span><h1>Мои сделки</h1><p>Подтверждения, продажи и покупки.</p></div>
+  <div class="page-head"><h1>Мои сделки</h1><p>Подтверждения, продажи и покупки.</p></div>
   <div class="tabs"><button class="tab active" data-order-filter="all">Все</button><button class="tab" data-order-filter="buyer">Покупки</button><button class="tab" data-order-filter="seller">Продажи</button></div>
   <div id="orders-list" class="stack"></div>
 </section>
 <section id="wallet" class="page themed-page" hidden>
-  <div class="page-head"><span class="eyebrow">ФИНАНСЫ</span><h1>Кошелёк</h1><p>Расчёты в российских рублях.</p></div>
+  <div class="page-head"><h1>Кошелёк</h1><p>Расчёты в российских рублях.</p></div>
   <div class="wallet-card"><span class="eyebrow">ДОСТУПНЫЙ БАЛАНС</span><strong id="wallet-balance">— ₽</strong><span>RakMarket Wallet <span class="wallet-indicator"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#wallet"></use></svg></span></span></div>
   <form id="deposit-form" class="panel form">
     <div class="heading small"><h2>Пополнить баланс</h2><span class="tag crypto-tag"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#crypto"></use></svg> Crypto Pay</span></div>
@@ -69,8 +69,12 @@
   <div class="heading"><h2>Операции</h2></div><div id="events" class="stack"></div>
 </section>
 <section id="profile" class="page themed-page" hidden>
-  <div class="page-head"><span class="eyebrow">RAKMARKET ID</span><h1>Профиль</h1></div>
-  <div class="panel profile-card"><img src="/assets/logo.webp" alt=""><div><strong id="profile-name">—</strong><p id="profile-user">Telegram</p></div></div>
+  <div class="profile-title"><h1>Мой профиль</h1><button id="edit-profile" class="button secondary" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#edit"></use></svg><span>Изменить</span></button></div>
+  <div class="panel profile-card profile-hero">
+    <div class="profile-identity"><div id="profile-initials" class="user-avatar">R</div><div class="profile-user-info"><strong id="profile-name">—</strong><p id="profile-user">Telegram</p><span id="profile-since" class="muted"></span></div></div>
+    <p id="profile-bio" class="profile-bio" hidden></p>
+    <div id="profile-stats" class="profile-stats"></div>
+  </div>
   <div class="stack">
     <button class="panel row-link" type="button" data-nav="sell"><span class="row-label"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#market"></use></svg><span>Мои объявления</span></span><svg class="icon row-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#chevron"></use></svg></button>
     <button class="panel row-link" type="button" data-nav="orders"><span class="row-label"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#orders"></use></svg><span>Мои сделки</span></span><svg class="icon row-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#chevron"></use></svg></button>
@@ -78,10 +82,12 @@
     <a class="panel row-link" href="https://t.me/rakcrmp_support" target="_blank" rel="noopener noreferrer"><span class="row-label"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#support"></use></svg><span>Поддержка <small>@rakcrmp_support</small></span></span><svg class="icon row-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#external"></use></svg></a>
     <button id="admin-link" class="panel row-link" type="button" data-nav="admin" hidden><span class="row-label"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#admin"></use></svg><span>Модерация и споры</span></span><svg class="icon row-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#chevron"></use></svg></button>
   </div>
+  <div class="review-banner"><div><h2>Мои отзывы <span id="profile-review-count" class="count">0</span></h2><p>Мнения покупателей после сделок</p></div><svg class="icon review-banner-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#star"></use></svg></div>
+  <div id="profile-reviews" class="stack"></div>
   <div class="panel rules"><h3>Правила безопасной сделки</h3><p>Размещай только свои аккаунты, которые разрешено передавать. Не сообщай пароли, коды подтверждения и платёжные данные в RakMarket. Средства резервируются до подтверждения сделки; при проблемах открывай спор.</p></div>
+<div class="release-label" aria-label="Версия приложения">Сборка 2026.11.30-r8</div>
 </section>
-<section id="admin" class="page themed-page" hidden><div class="page-head"><span class="eyebrow">ADMIN</span><h1>Модерация</h1><p>Объявления и споры.</p></div><div class="heading"><h2>На проверке</h2></div><div id="admin-listings" class="stack"></div><div class="heading"><h2>Споры</h2></div><div id="admin-orders" class="stack"></div></section>
-<div class="release-label" aria-label="Версия приложения">RakMarket · сборка 2026.11.30-r7</div>
+<section id="admin" class="page themed-page" hidden><div class="page-head"><h1>Модерация</h1><p>Объявления и споры.</p></div><div class="heading"><h2>На проверке</h2></div><div id="admin-listings" class="stack"></div><div class="heading"><h2>Споры</h2></div><div id="admin-orders" class="stack"></div></section>
 </main>
 <nav class="navigation" aria-label="Разделы">
 <button class="nav-item active" data-nav="market"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#market"></use></svg><span>Маркет</span></button>

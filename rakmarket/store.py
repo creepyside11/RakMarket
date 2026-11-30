@@ -48,10 +48,69 @@ class Store:
 
     async def catalog(self):
         return await self.pool.fetch(f"""
-            SELECT l.*,u.name AS seller_name
+            SELECT l.*,u.name AS seller_name,stats.rating AS seller_rating,stats.review_count
             FROM {self.prefix}listings l JOIN {self.prefix}users u ON l.seller_id=u.id
+            LEFT JOIN LATERAL (
+                SELECT ROUND(AVG(r.rating),2)::float8 AS rating,COUNT(*) AS review_count
+                FROM {self.prefix}reviews r JOIN {self.prefix}orders o ON o.id=r.order_id
+                WHERE o.seller_id=l.seller_id AND o.status='completed'
+            ) stats ON TRUE
             WHERE l.status='active' ORDER BY l.created_at DESC LIMIT 250
         """)
+
+    async def profile(self, uid):
+        profile = await self.pool.fetchrow(f"""
+            SELECT u.id,u.name,u.bio,u.created_at,
+                (SELECT COUNT(*) FROM {self.prefix}orders WHERE seller_id=u.id AND status='completed') AS sales_count,
+                (SELECT COUNT(*) FROM {self.prefix}orders WHERE buyer_id=u.id AND status='completed') AS purchases_count,
+                (SELECT COUNT(*) FROM {self.prefix}listings WHERE seller_id=u.id AND status='active') AS active_count,
+                stats.rating,stats.review_count
+            FROM {self.prefix}users u
+            LEFT JOIN LATERAL (
+                SELECT ROUND(AVG(r.rating),2)::float8 AS rating,COUNT(*) AS review_count
+                FROM {self.prefix}reviews r JOIN {self.prefix}orders o ON o.id=r.order_id
+                WHERE o.seller_id=u.id AND o.status='completed'
+            ) stats ON TRUE
+            WHERE u.id=$1
+        """,uid)
+        if not profile:
+            raise UserError("Профиль не найден.",404)
+        reviews = await self.pool.fetch(f"""
+            SELECT r.rating,r.comment,r.created_at,b.name AS reviewer_name,l.title AS listing_title
+            FROM {self.prefix}reviews r
+            JOIN {self.prefix}orders o ON o.id=r.order_id
+            JOIN {self.prefix}users b ON b.id=o.buyer_id
+            JOIN {self.prefix}listings l ON l.id=o.listing_id
+            WHERE o.seller_id=$1 AND o.status='completed'
+            ORDER BY r.created_at DESC,r.order_id DESC LIMIT 50
+        """,uid)
+        listings = await self.pool.fetch(f"""
+            SELECT l.*,u.name AS seller_name
+            FROM {self.prefix}listings l JOIN {self.prefix}users u ON l.seller_id=u.id
+            WHERE l.seller_id=$1 AND l.status='active' ORDER BY l.created_at DESC LIMIT 50
+        """,uid)
+        return {"profile":profile,"reviews":reviews,"listings":listings}
+
+    async def edit_profile(self, uid, bio):
+        await self.pool.execute(f"UPDATE {self.prefix}users SET bio=$2 WHERE id=$1",uid,bio)
+        return await self.profile(uid)
+
+    async def review(self, uid, oid, rating, comment):
+        async with self.pool.acquire() as con, con.transaction():
+            order=await con.fetchrow(f"""
+                SELECT id,buyer_id,seller_id,status FROM {self.prefix}orders WHERE id=$1 FOR UPDATE
+            """,oid)
+            if not order or order["buyer_id"] != uid:
+                raise UserError("Сделка не найдена.",404)
+            if order["status"] != "completed":
+                raise UserError("Отзыв можно оставить только после завершения покупки.",409)
+            review=await con.fetchrow(f"""
+                INSERT INTO {self.prefix}reviews(order_id,rating,comment) VALUES($1,$2,$3)
+                ON CONFLICT(order_id) DO NOTHING RETURNING rating,comment,created_at
+            """,oid,rating,comment)
+            if not review:
+                raise UserError("Отзыв по этой сделке уже опубликован.",409)
+            return dict(review) | {"seller_id":order["seller_id"]}
 
     async def create_listing(self, uid, values, moderation):
         status = "pending" if moderation else "active"
@@ -97,9 +156,12 @@ class Store:
         return await self.pool.fetch(f"""
             SELECT o.*,l.title,l.server,l.nickname,
             b.username AS buyer_username,b.name AS buyer_name,
-            s.username AS seller_username,s.name AS seller_name
+            s.username AS seller_username,s.name AS seller_name,
+            r.rating AS review_rating,r.comment AS review_comment
             FROM {self.prefix}orders o JOIN {self.prefix}listings l ON l.id=o.listing_id JOIN {self.prefix}users b ON b.id=o.buyer_id
-            JOIN {self.prefix}users s ON s.id=o.seller_id WHERE o.buyer_id=$1 OR o.seller_id=$1
+            JOIN {self.prefix}users s ON s.id=o.seller_id
+            LEFT JOIN {self.prefix}reviews r ON r.order_id=o.id
+            WHERE o.buyer_id=$1 OR o.seller_id=$1
             ORDER BY o.created_at DESC LIMIT 250
         """,uid)
 

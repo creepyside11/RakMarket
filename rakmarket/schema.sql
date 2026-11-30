@@ -56,3 +56,14 @@ CREATE TABLE IF NOT EXISTS rakmarket_wallet_events (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE(kind, reference, user_id)
 );
+
+-- Additive migration: existing users, balances and completed deals are retained.
+ALTER TABLE rakmarket_users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT ''
+    CHECK (char_length(bio) <= 300);
+CREATE TABLE IF NOT EXISTS rakmarket_reviews (
+    order_id BIGINT PRIMARY KEY REFERENCES rakmarket_orders(id),
+    rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment TEXT NOT NULL DEFAULT '' CHECK (char_length(comment) <= 500),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS rakmarket_reviews_date_idx ON rakmarket_reviews(created_at DESC);

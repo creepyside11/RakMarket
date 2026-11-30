@@ -44,6 +44,24 @@ class StoreTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(UserError):
             await self.store.order_action(buyer,order["id"],"confirm")
 
+    async def test_single_review_per_completed_purchase_and_average(self):
+        orders=[]
+        for buyer in (2,3):
+            item=await self.store.create_listing(1,FIELDS,False)
+            order=await self.store.buy(buyer,item["id"])
+            await self.store.order_action(1,order["id"],"transfer")
+            await self.store.order_action(buyer,order["id"],"confirm")
+            orders.append(order)
+        first=orders[0]
+        results=await asyncio.gather(*(self.store.review(2,first["id"],5,"Great") for _ in range(3)),return_exceptions=True)
+        self.assertEqual(sum(not isinstance(x,Exception) for x in results),1)
+        await self.store.review(3,orders[1]["id"],3,"Fine")
+        profile=await self.store.profile(1)
+        self.assertEqual(profile["profile"]["rating"],4)
+        self.assertEqual(profile["profile"]["sales_count"],2)
+        self.assertEqual(profile["profile"]["review_count"],2)
+        self.assertEqual(len(profile["reviews"]),2)
+
     async def test_dispute_and_refund(self):
         item=await self.store.create_listing(1,FIELDS,False)
         order=await self.store.buy(2,item["id"])

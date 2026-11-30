@@ -143,3 +143,113 @@
 .summary .summary-support{background-image:linear-gradient(100deg,#13131ae8,#14131aa3),var(--profile-art)}
 
 .release-label{color:#716d79;font-size:10px;letter-spacing:.045em;text-align:center;padding:22px 0 6px}
+
+/* Profiles, verified reviews and six additional original illustrations. */
+:root{
+  --seller-art:url("/assets/backgrounds/seller.webp");
+  --reviews-art:url("/assets/backgrounds/reviews.webp");
+  --listing-art:url("/assets/backgrounds/listing.webp");
+  --topup-art:url("/assets/backgrounds/topup.webp");
+  --secure-art:url("/assets/backgrounds/secure.webp");
+  --support-art:url("/assets/backgrounds/support.webp");
+}
+.brand strong{line-height:1.2}
+.hero h1{margin-top:4px}
+.themed-page .page-head{min-height:136px}
+.themed-page .page-head h1{margin:0 0 8px}
+#profile{--section-art:var(--seller-art)}
+.profile-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 1px 15px}
+.profile-title h1{font-size:27px;letter-spacing:-.6px;margin:0;line-height:1.15}
+.profile-title .button{font-size:11px;min-height:38px;padding:8px 11px;white-space:nowrap}
+.profile-title .button .icon{width:16px;height:16px}
+.profile-hero{
+  display:block;position:relative;overflow:hidden;border:1px solid #663039;border-radius:21px;
+  padding:19px 16px;background-image:linear-gradient(100deg,#15131be8,#17101aa3 55%,#1b0e174a),var(--seller-art);
+  background-size:cover;background-position:center,right center;box-shadow:0 9px 30px #7e171920;
+}
+.profile-hero.profile-card{display:block;margin-bottom:15px}
+.profile-identity{display:flex;align-items:center;gap:13px;min-width:0}
+.user-avatar{
+  display:flex;align-items:center;justify-content:center;width:62px;height:62px;min-width:62px;
+  border-radius:50%;border:1px solid #ee524d;background:radial-gradient(circle at 35% 25%,#9c353c,#35151e 75%);
+  font-size:24px;font-weight:850;color:#fff;letter-spacing:.04em;box-shadow:0 0 22px #de253d50;
+}
+.profile-user-info{min-width:0;flex:1}
+.profile-user-info strong,.profile-user-info h2{display:block;font-size:23px;font-weight:820;line-height:1.18;margin:0;overflow-wrap:anywhere;color:#fff;text-shadow:0 2px 12px #0e0708}
+.profile-user-info p{margin:4px 0 2px;color:#dfc9cf;font-size:12px;overflow-wrap:anywhere}
+.profile-user-info .muted{font-size:11px;color:#c3b6bf;text-shadow:0 1px 7px #10090e}
+.profile-bio{line-height:1.5;font-size:13px!important;color:#e6dbe0!important;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 0 0!important;margin:8px 0 0!important}
+.profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:19px}
+.profile-stat{border:1px solid #ffffff12;background:#100d14c7;border-radius:13px;min-width:0;padding:12px 10px;backdrop-filter:blur(7px);display:flex;flex-direction:column;gap:3px}
+.profile-stat .stat-value{display:flex;align-items:center;gap:5px;color:#f7f1f5;font-size:22px;font-weight:850;line-height:1.15}
+.profile-stat>span{font-size:11px;color:#a9a0ac}
+.profile-stat.rating .stat-value{color:#ffbd69}
+.rating-star{color:#ffad5e;fill:#ffad5e;width:16px;height:16px}
+.rating-label{display:flex;gap:4px;align-items:center;white-space:nowrap;flex-shrink:0;font-size:10px;font-weight:700;color:#e3b27b}
+.rating-label .icon{width:13px;height:13px}
+.seller-link{display:flex;align-items:center;gap:5px;width:100%;min-width:0;min-height:34px;border:1px solid #39313b;background:#201923;border-radius:10px;padding:8px;color:#ddd2dc;text-align:left}
+.seller-link>.icon{width:15px;height:15px;color:#ff7568}
+.seller-link-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:650}
+.listing .seller-link{flex-wrap:wrap;gap:4px;padding:7px}
+.listing .seller-link-name{max-width:calc(100% - 19px);flex:0 1 auto}
+.listing .seller-link .rating-label{margin-left:17px;flex-basis:100%}
+.review-banner{
+  margin:20px 0 12px;min-height:108px;padding:18px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border:1px solid #71343a;border-radius:18px;
+  background-image:linear-gradient(90deg,#1b121ad6,#20101a8c 55%,#190e1644),var(--reviews-art);
+  background-position:center,right center;background-size:cover;
+}
+.review-banner h2,.review-banner h3{font-size:20px;font-weight:800;margin:0 0 5px;line-height:1.2;overflow-wrap:anywhere}
+.review-banner p{color:#d8bfc6;font-size:11px;max-width:220px;margin:0}
+.review-banner .review-banner-icon{width:25px;height:25px;fill:#ff7055;color:#ff986f;filter:drop-shadow(0 0 8px #ea392f)}
+.review-banner.compact{margin-top:10px;min-height:94px}
+.review-card{background:linear-gradient(140deg,#1b171f,#14141b);border:1px solid #342b36;border-radius:16px;padding:14px}
+.review-head,.review-footer{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0}
+.review-identity{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.review-identity strong{font-size:13px;word-break:break-word;overflow-wrap:anywhere}
+.review-avatar{display:flex;align-items:center;justify-content:center;width:31px;height:31px;flex:0 0 31px;border-radius:50%;background:linear-gradient(135deg,#8b2a3b,#35202b);border:1px solid #93454a;font-size:12px;font-weight:800}
+.stars{display:flex;gap:2px;align-items:center;flex-shrink:0}
+.stars .star{width:16px;height:16px;color:#6c5d61;fill:transparent}
+.stars .filled{color:#ffb763;fill:#ffb763}
+.review-listing{font-size:11px;color:#aaa0ac;margin:10px 0 0;overflow-wrap:anywhere}
+.review-comment{font-size:13px;color:#e6dfe6;margin:10px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.review-footer{flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #ffffff0b}
+.review-verified{color:#83dba4;font-size:10px;font-weight:650;display:flex;align-items:center;gap:5px}
+.review-verified .icon{width:14px;height:14px}
+.review-footer .muted{font-size:10px}
+.rating-choices{display:flex;justify-content:space-between;gap:5px;margin:12px 0 18px}
+.rating-choice{display:flex;align-items:center;justify-content:center;width:19%;min-height:52px;border:1px solid #48333f;background:#201722;border-radius:12px;color:#83707b}
+.rating-choice .icon{width:29px;height:29px;fill:transparent}
+.rating-choice.selected{color:#ffb86d;background:#3b2425;border-color:#855044}
+.rating-choice.selected .icon{fill:#ffb86d;filter:drop-shadow(0 0 5px #f69e4c4a)}
+.rating-description{text-align:center;font-size:13px;color:#f2d8cc!important}
+.review-input,.profile-edit-input{resize:vertical;min-height:98px;margin:4px 0}
+.order-review{margin-top:12px;padding:12px;border:1px solid #594138;border-radius:12px;background:#211c24}
+.order-review .stars{margin:5px 0}
+.order-review p{margin:6px 0 0;color:#e0d5dd}
+.section-title{font-size:17px;margin:17px 0 10px}
+.public-profile{padding:19px 14px;margin-top:10px}
+.public-profile .profile-user-info h2{font-size:21px}
+.listing-art{
+  background-image:linear-gradient(110deg,#15101c75,#170e160d),var(--listing-art);
+  background-position:center,right center;
+}
+#deposit-form{background-image:linear-gradient(115deg,#17141ee8,#15141cc9 65%,#19131caa),var(--topup-art);background-position:right center}
+.summary .summary-orders{background-image:linear-gradient(100deg,#13131ae8,#14131aa3),var(--secure-art)}
+.summary .summary-support{background-image:linear-gradient(100deg,#13131ae8,#14131aa3),var(--support-art)}
+.rules{background-image:linear-gradient(90deg,#14141bf5,#14141bd6),var(--secure-art)}
+.row-link[href]{background-image:linear-gradient(90deg,#17171ff5,#17171fbd),var(--support-art);background-position:right center}
+@media(min-width:520px){
+  .profile-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .profile-hero{padding:24px}
+  .profile-title h1{font-size:32px}
+  .user-avatar{width:72px;height:72px;min-width:72px;font-size:28px}
+}
+@media(max-width:360px){
+  .profile-title h1{font-size:23px}
+  .profile-title .button{font-size:10px;padding:7px 8px}
+  .profile-stat{padding:10px 8px}
+  .profile-stat .stat-value{font-size:20px}
+  .review-head .stars .star{width:13px;height:13px}
+  .rating-choice .icon{width:23px;height:23px}
+}

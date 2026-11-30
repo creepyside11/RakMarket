@@ -15,8 +15,8 @@ class AssetTest(unittest.TestCase):
         self.assertIn("v="+RELEASE,mini_app_url("https://rakmarket.bothost.tech","wallet"))
         self.assertIn("page=wallet",mini_app_url("https://rakmarket.bothost.tech","wallet"))
 
-    def test_six_original_section_backgrounds(self):
-        for page in ("market","sell","orders","wallet","profile","admin"):
+    def test_twelve_original_backgrounds(self):
+        for page in ("market","sell","orders","wallet","profile","admin","seller","reviews","listing","topup","secure","support"):
             file=WEB/"backgrounds"/(page+".webp")
             self.assertTrue(file.is_file(),file)
             self.assertEqual(file.read_bytes()[8:12],b"WEBP")
@@ -30,6 +30,8 @@ class AssetTest(unittest.TestCase):
         refs=set(re.findall(r'icons\.svg#([a-z]+)',html))
         self.assertGreaterEqual(len(refs),12)
         self.assertTrue(refs<=ids,refs-ids)
-        self.assertTrue({"box","account","check","crypto","plus","refresh"}<=ids)
+        self.assertTrue({"box","account","check","crypto","plus","refresh","star","edit"}<=ids)
         self.assertIn('class="brand-avatar"',html)
         self.assertIn('class="brand-market"',html)
+        self.assertNotIn("BLACK RUSSIA MARKET",html)
+        self.assertIn('id="profile-reviews"',html)

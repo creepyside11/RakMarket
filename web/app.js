@@ -41,7 +41,7 @@ function button(text, handler, variant = "primary") {
     [/^Проверить/,"refresh"],[/^(Подтвердить|Передача выполнена|Одобрить)/,"check"],
     [/^(Открыть спор|Зарезервировать)/,"shield"],[/^(Связаться|Поддержка)/,"support"],
     [/^(Разместить|Выставить)/,"plus"],[/^Открыть витрину/,"market"],
-    [/^(Отмена|Отменить|Снять|Отклонить)/,"close"],[/^Подробнее/,"chevron"]
+    [/^(Отмена|Отменить|Снять|Отклонить)/,"close"],[/^Подробнее/,"chevron"],[/^(Оставить отзыв|Опубликовать отзыв)/,"star"],[/^(Профиль продавца|Открыть профиль)/,"profile"]
   ];
   const actionIcon = actionIcons.find(([rule])=>rule.test(text));
   if(actionIcon)n.append(icon(actionIcon[1]));
@@ -68,7 +68,7 @@ async function api(path, data) {
 }
 function updateMe(data) {
   state.me = data; $("top-balance").textContent = fmt(data.balance); $("wallet-balance").textContent = fmt(data.balance);
-  $("profile-name").textContent = data.name; $("profile-user").textContent = data.username ? "@"+data.username : "Telegram ID: "+data.id;
+  $("profile-name").textContent = data.name; $("profile-initials").textContent=initials(data.name); $("profile-user").textContent = data.username ? "@"+data.username : "Telegram ID: "+data.id;
   $("admin-link").hidden = !data.admin; $("testnet").hidden = !data.testnet;
   $("payments-unavailable").hidden = data.payments_enabled !== false;
   $("deposit-form").querySelector('[type=submit]').disabled = data.payments_enabled === false;
@@ -83,11 +83,115 @@ function openLink(url) {
   if (tg?.openTelegramLink) tg.openTelegramLink(u.href);
   else window.open(u.href,"_blank","noopener");
 }
-function openModal(...nodes) { replace($("modal-body"),...nodes); if (!$("modal").open) $("modal").showModal(); }
+function openModal(...nodes) { replace($("modal-body"),...nodes); if (!$("modal").open) $("modal").showModal(); $("modal").scrollTop=0; }
 function closeModal() { $("modal").close(); }
 function ask(title, text, action, label = "Подтвердить") {
   openModal(el("h2","",title),el("p","",text),button(label,async()=>{await action(); closeModal();},"primary wide"),
     button("Отмена",closeModal,"secondary wide"));
+}
+function initials(name) {
+  return (String(name||"").trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join("")||"R").toUpperCase();
+}
+function starRow(value) {
+  const n=el("div","stars");
+  n.setAttribute("aria-label",Number(value)+" из 5");
+  for(let i=1;i<=5;i++)n.append(icon("star",i<=Math.round(Number(value))?"star filled":"star"));
+  return n;
+}
+function ratingLabel(rating,count) {
+  const n=el("span","rating-label");
+  n.append(icon("star","rating-star"),el("span","",Number(count)>0?Number(rating).toFixed(1)+" ("+count+")":"Нет отзывов"));
+  return n;
+}
+function statsContent(profile) {
+  const stats=[
+    ["rating",Number(profile.review_count)>0?Number(profile.rating).toFixed(1):"—","Рейтинг"],
+    ["sales",profile.sales_count,"Продаж"],
+    ["purchases",profile.purchases_count,"Покупок"],
+    ["active",profile.active_count,"Объявлений"]
+  ];
+  return stats.map(([cls,value,label])=>{
+    const box=el("div","profile-stat "+cls);
+    const strong=el("strong","stat-value");
+    if(cls==="rating")strong.append(icon("star","rating-star"));
+    strong.append(document.createTextNode(String(value??0)));
+    box.append(strong,el("span","",label));return box;
+  });
+}
+function reviewCard(review) {
+  const card=el("article","review-card");
+  const head=el("div","review-head"),info=el("div","review-identity");
+  info.append(el("span","review-avatar",initials(review.reviewer_name)),el("strong","",review.reviewer_name||"Покупатель"));
+  head.append(info,starRow(review.rating));
+  card.append(head,el("p","review-listing",review.listing_title||"Завершённая сделка"));
+  if(review.comment)card.append(el("p","review-comment",review.comment));
+  const footer=el("div","review-footer");
+  const checked=el("span","review-verified");checked.append(icon("check"),el("span","","Покупка подтверждена"));
+  footer.append(checked,el("span","muted",date(review.created_at)));card.append(footer);return card;
+}
+function sellerLink(item) {
+  const n=el("button","seller-link");n.type="button";
+  n.append(icon("profile"),el("span","seller-link-name",item.seller_name||"Продавец"),ratingLabel(item.seller_rating,item.review_count));
+  n.addEventListener("click",async()=>{try{await showPublicProfile(item.seller_id);}catch(e){toast(e.message,true);}});
+  return n;
+}
+async function showPublicProfile(id) {
+  const data=await api("profiles/"+id),p=data.profile;
+  const hero=el("section","profile-hero public-profile");
+  const identity=el("div","profile-identity");
+  const text=el("div","profile-user-info");
+  text.append(el("h2","",p.name||"Продавец"),el("span","muted","На RakMarket с "+new Date(p.created_at).toLocaleDateString("ru-RU")));
+  identity.append(el("div","user-avatar",initials(p.name)),text);
+  hero.append(identity);
+  if(p.bio)hero.append(el("p","profile-bio",p.bio));
+  const stats=el("div","profile-stats");stats.append(...statsContent(p));hero.append(stats);
+  const reviewHeading=el("div","review-banner compact");
+  const reviewText=el("div");reviewText.append(el("h3","","Отзывы · "+p.review_count),el("p","","Только завершённые покупки"));
+  reviewHeading.append(reviewText,icon("star","review-banner-icon"));
+  const reviews=el("div","stack");reviews.append(...(data.reviews.length?data.reviews.map(reviewCard):[empty("Пока нет отзывов","Отзывы появятся после завершённых покупок.")]));
+  const listings=el("div","stack");
+  listings.append(...(data.listings.length?data.listings.map(item=>{
+    const card=stackCard(item.title,null,item.server+" · "+item.level+" LVL · "+fmt(item.price));
+    actions(card,button("Подробнее",()=>showListing({...item,seller_rating:p.rating,review_count:p.review_count}),"secondary"));
+    return card;
+  }):[empty("Нет активных объявлений","Новые объявления появятся здесь.")]));
+  openModal(hero,reviewHeading,reviews,el("h3","section-title","Объявления · "+p.active_count),listings);
+}
+async function loadProfile() {
+  await refreshMe();
+  const data=await api("profiles/"+state.me.id),p=data.profile;
+  state.profile=p;
+  $("profile-since").textContent="На RakMarket с "+new Date(p.created_at).toLocaleDateString("ru-RU");
+  $("profile-bio").textContent=p.bio||"";$("profile-bio").hidden=!p.bio;
+  replace($("profile-stats"),...statsContent(p));
+  $("profile-review-count").textContent=p.review_count;
+  replace($("profile-reviews"),...(data.reviews.length?data.reviews.map(reviewCard):[empty("Пока нет отзывов","Покупатели смогут оценить завершённые сделки.")]));
+}
+function editProfile() {
+  const bio=el("textarea","profile-edit-input");bio.rows=5;bio.maxLength=300;bio.placeholder="О себе (до 300 символов)";
+  bio.value=state.profile?.bio||"";
+  openModal(el("h2","","Редактирование профиля"),el("p","muted","Описание видно другим пользователям. Не добавляйте личные данные и пароли."),bio,
+    button("Сохранить",async()=>{await api("profile",{bio:bio.value.trim()});closeModal();await loadProfile();toast("Профиль обновлён");},"primary wide"));
+}
+function leaveReview(order) {
+  let rating=0;
+  const heading=el("div","review-banner compact");
+  const title=el("div");title.append(el("h2","","Оставить отзыв"),el("p","",order.seller_name||"Продавец"));heading.append(title,icon("star","review-banner-icon"));
+  const choices=el("div","rating-choices");choices.setAttribute("aria-label","Оценка сделки");
+  const label=el("p","rating-description","Выберите от 1 до 5 звёзд");
+  const text=el("textarea","review-input");text.rows=4;text.maxLength=500;text.placeholder="Расскажите о сделке (необязательно)";
+  const submit=button("Опубликовать отзыв",async()=>{
+    if(!rating)throw new Error("Выберите оценку.");
+    await api("orders/"+order.id+"/review",{rating,comment:text.value.trim()});
+    closeModal();await loadOrders();toast("Отзыв опубликован");
+  },"primary wide");submit.disabled=true;
+  const buttons=[];
+  for(let i=1;i<=5;i++){
+    const choice=el("button","rating-choice");choice.type="button";choice.setAttribute("aria-label",i+" из 5");choice.setAttribute("aria-pressed","false");choice.append(icon("star"));
+    choice.addEventListener("click",()=>{rating=i;buttons.forEach((b,j)=>{b.classList.toggle("selected",j<i);b.setAttribute("aria-pressed",String(j+1===i));});label.textContent=i+" из 5";submit.disabled=false;});
+    buttons.push(choice);choices.append(choice);
+  }
+  openModal(heading,label,choices,text,el("p","muted","Отзыв станет публичным. Не указывайте личные данные или пароли."),submit);
 }
 function art(item) {
   const n=el("div","listing-art"); n.append(el("span","level-badge",item.level+" LVL"),icon("account","listing-icon")); return n;
@@ -96,7 +200,7 @@ function showListing(item) {
   const own = Number(item.seller_id)===Number(state.me?.id);
   const nodes = [el("h2","",item.title), art(item), el("p","",item.description),
     el("p","", "Сервер: "+item.server+"\nИгровой ник: "+item.nickname+"\nУровень: "+item.level+
-      "\nИгровые деньги: "+gameFormatter.format(item.game_money)+"\nПродавец: "+item.seller_name),
+      "\nИгровые деньги: "+gameFormatter.format(item.game_money)), sellerLink(item),
     el("div","price",fmt(item.price)), el("div","info","Средства будут зарезервированы до подтверждения передачи. Покупайте только аккаунты, передача которых разрешена.")];
   if (own) nodes.push(button("Это ваше объявление",()=>{closeModal();return navigate("sell");},"secondary wide"));
   else nodes.push(button("Купить за "+fmt(item.price),()=>{
@@ -122,7 +226,7 @@ function renderCatalog() {
     const card=el("article","listing"), info=el("div","listing-info");
     info.append(el("h3","listing-title",item.title),el("span","listing-meta",item.server+" · "+item.nickname),
         el("span","listing-meta",gameFormatter.format(item.game_money)+" игровых ₽"),
-        el("span","listing-price",fmt(item.price)),button("Подробнее",()=>showListing(item),"secondary"));
+        el("span","listing-price",fmt(item.price)),sellerLink(item),button("Подробнее",()=>showListing(item),"secondary"));
     card.append(art(item),info); return card;
   }));
 }
@@ -169,6 +273,13 @@ function renderOrders() {
       card.append(el("p","",o.dispute||"Спор открыт."));
       buttons.push(button("Поддержка",()=>openLink("https://t.me/rakcrmp_support"),"secondary"));
     }
+    if(o.status==="completed") {
+      if(o.review_rating!=null){
+        const existing=el("div","order-review");existing.append(el("span","muted",seller?"Отзыв покупателя":"Ваш отзыв"),starRow(o.review_rating));
+        if(o.review_comment)existing.append(el("p","",o.review_comment));card.append(existing);
+      } else if(!seller) buttons.push(button("Оставить отзыв",()=>leaveReview(o)));
+      if(!seller)buttons.push(button("Профиль продавца",()=>showPublicProfile(o.seller_id),"secondary"));
+    }
     if(buttons.length)actions(card,...buttons);
     return card;
   }):[empty("Нет сделок","Здесь появятся ваши покупки и продажи.",["Открыть витрину",()=>navigate("market")])]));
@@ -206,7 +317,7 @@ async function loadAdmin() {
     actions(card,button("Выплатить продавцу",()=>resolve("resolve_release")),button("Вернуть покупателю",()=>resolve("resolve_refund"),"secondary"));return card;
   }):[empty("Нет споров","Активные споры появятся здесь.")]));
 }
-const loaders={market:loadCatalog,sell:loadOwn,orders:loadOrders,wallet:loadWallet,admin:loadAdmin,profile:refreshMe};
+const loaders={market:loadCatalog,sell:loadOwn,orders:loadOrders,wallet:loadWallet,admin:loadAdmin,profile:loadProfile};
 async function navigate(page) {
   if(!state.ready && page!=="market") { toast("Откройте RakMarket в Telegram.",true);return; }
   if(page==="admin"&&!state.me?.admin)return;
@@ -227,6 +338,7 @@ async function init() {
   }catch(e){notice("Не удалось подключиться",e.message,true);renderCatalog();}
 }
 document.querySelectorAll("[data-nav]").forEach(n=>n.addEventListener("click",()=>navigate(n.dataset.nav)));
+$("edit-profile").addEventListener("click",editProfile);
 $("search").addEventListener("input",renderCatalog);$("sort").addEventListener("change",renderCatalog);
 $("reload").addEventListener("click",()=>state.ready?loadCatalog().catch(e=>toast(e.message,true)):init());
 $("retry").addEventListener("click",init);

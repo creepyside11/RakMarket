@@ -21,7 +21,9 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 
 
 def json_default(obj):
-    if isinstance(obj, (datetime, uuid.UUID)):
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    if isinstance(obj, uuid.UUID):
         return str(obj)
     if hasattr(obj, "items"):
         return dict(obj)
@@ -115,6 +117,24 @@ async def index(request):
 
 async def me(req):
     return respond(dict(req["user"]) | {"admin":admin(req),"testnet":req.app["cfg"].crypto_testnet,"payments_enabled":req.app["cfg"].payments_enabled})
+
+
+async def public_profile(req):
+    return respond(await req.app["store"].profile(path_id(req)))
+
+
+async def edit_profile(req):
+    bio=field(await body(req),"bio","О себе",0,300)
+    return respond(await req.app["store"].edit_profile(uid(req),bio))
+
+
+async def review_order(req):
+    data=await body(req)
+    rating=integer(data.get("rating"),"Оценка",1,5)
+    comment=field(data,"comment","Отзыв",0,500)
+    row=await req.app["store"].review(uid(req),path_id(req),rating,comment)
+    await notify(req.app,row["seller_id"],f"Новый отзыв по сделке №{path_id(req)}. Оценка: {rating}/5.")
+    return respond({"rating":row["rating"],"comment":row["comment"],"created_at":row["created_at"]},201)
 
 
 async def catalog(req):
@@ -291,10 +311,11 @@ def create_app(cfg):
     app.cleanup_ctx.append(lifecycle)
     app.add_routes([
         web.get("/",index),web.get("/health",health),web.get("/api/health",health),web.get("/api/me",me),
+        web.get("/api/profiles/{id}",public_profile),web.post("/api/profile",edit_profile),
         web.get("/api/catalog",catalog),web.get("/api/listings/mine",own),
         web.post("/api/listings",create_listing),web.post("/api/listings/{id}/archive",archive),
         web.post("/api/listings/{id}/buy",buy),web.get("/api/orders",orders),
-        web.post("/api/orders/{id}/action",order_action),web.get("/api/wallet",wallet),
+        web.post("/api/orders/{id}/action",order_action),web.post("/api/orders/{id}/review",review_order),web.get("/api/wallet",wallet),
         web.post("/api/deposits",create_deposit),web.post("/api/deposits/{id}/check",check_deposit),
         web.get("/api/admin/queue",admin_queue),web.post("/api/admin/listings/{id}",moderate),
         web.post("/api/admin/orders/{id}",resolve)
