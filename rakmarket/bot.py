@@ -1,0 +1,80 @@
+import asyncio
+import logging
+import aiohttp
+from .security import rubles
+
+log = logging.getLogger(__name__)
+
+
+class Bot:
+    def __init__(self, session, token, web_url, store):
+        self.session = session
+        self.base = f"https://api.telegram.org/bot{token}"
+        self.web_url = web_url
+        self.store = store
+
+    async def call(self, method, **data):
+        async with self.session.post(f"{self.base}/{method}",json=data) as resp:
+            result = await resp.json()
+            if not result.get("ok"):
+                raise RuntimeError(f"Telegram {method}: error {result.get('error_code')}")
+            return result.get("result")
+
+    def keyboard(self, page="market"):
+        return {"inline_keyboard":[
+            [{"text":"🛒 Открыть RakMarket","web_app":{"url":self.web_url+"?page="+page}}],
+            [{"text":"🛟 Поддержка","url":"https://t.me/rakcrmp_support"}]
+        ]}
+
+    async def send(self, uid, text, keyboard=None):
+        try:
+            await self.call("sendMessage",chat_id=uid,text=text,**({"reply_markup":keyboard} if keyboard else {}))
+        except (aiohttp.ClientError, RuntimeError, TimeoutError, ValueError):
+            log.warning("Telegram notification could not be sent")
+
+    async def run(self):
+        offset = None
+        configured = False
+        while True:
+            try:
+                if not configured:
+                    await self.call("deleteWebhook",drop_pending_updates=False)
+                    await self.call("setMyCommands",commands=[
+                        {"command":"start","description":"Открыть RakMarket"},
+                        {"command":"market","description":"Маркетплейс"},
+                        {"command":"balance","description":"Баланс и пополнение"},
+                        {"command":"sell","description":"Выставить аккаунт"},
+                        {"command":"orders","description":"Мои сделки"},
+                        {"command":"support","description":"Поддержка"}])
+                    await self.call("setChatMenuButton",menu_button={
+                        "type":"web_app","text":"RakMarket","web_app":{"url":self.web_url}})
+                    configured = True
+                params = {"timeout":25,"allowed_updates":["message"]}
+                if offset is not None:
+                    params["offset"] = offset
+                updates = await self.call("getUpdates",**params)
+                for update in updates:
+                    offset = update["update_id"]+1
+                    msg = update.get("message",{})
+                    if msg.get("chat",{}).get("type") != "private":
+                        continue
+                    uid = msg["chat"]["id"]
+                    text = msg.get("text","").split(" ",1)[0].split("@",1)[0]
+                    if text == "/support":
+                        await self.send(uid,"Поддержка RakMarket: @rakcrmp_support",self.keyboard())
+                    elif text == "/balance":
+                        sender = msg.get("from",{})
+                        profile = await self.store.user({"id":uid,"name":sender.get("first_name","Пользователь")[:100],
+                                                         "username":sender.get("username","")})
+                        await self.send(uid,f"Доступный баланс: {rubles(profile['balance'])} ₽.\nПополнение через Crypto Pay.",self.keyboard("wallet"))
+                    elif text == "/sell":
+                        await self.send(uid,"Заполните данные объявления в мини-приложении.",self.keyboard("sell"))
+                    elif text == "/orders":
+                        await self.send(uid,"Покупки, продажи, подтверждения и споры.",self.keyboard("orders"))
+                    elif text in ("/start","/market","/help"):
+                        await self.send(uid,"RakMarket • Маркетплейс игровых аккаунтов\n\n"
+                            "Покупайте и продавайте аккаунты, следите за сделками и пополняйте баланс через Crypto Pay.\n"
+                            "Для начала откройте мини-приложение.",self.keyboard())
+            except Exception:
+                log.warning("Telegram polling temporarily unavailable; retrying")
+                await asyncio.sleep(5)
