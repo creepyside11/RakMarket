@@ -18,8 +18,8 @@ class Store:
                 await con.execute("SELECT pg_advisory_xact_lock(64502811)")
                 await con.execute(SCHEMA)
                 mode = "testnet" if testnet else "production"
-                await con.execute("INSERT INTO market_settings(key,value) VALUES('payment_mode',$1) ON CONFLICT DO NOTHING",mode)
-                if await con.fetchval("SELECT value FROM market_settings WHERE key='payment_mode'") != mode:
+                await con.execute("INSERT INTO rakmarket_market_settings(key,value) VALUES('payment_mode',$1) ON CONFLICT DO NOTHING",mode)
+                if await con.fetchval("SELECT value FROM rakmarket_market_settings WHERE key='payment_mode'") != mode:
                     raise RuntimeError("Use a separate PostgreSQL database for testnet and production payments")
         except BaseException:
             await pool.close()
@@ -28,7 +28,7 @@ class Store:
 
     async def user(self, user):
         return await self.pool.fetchrow("""
-            INSERT INTO users(id,name,username) VALUES($1,$2,$3)
+            INSERT INTO rakmarket_users(id,name,username) VALUES($1,$2,$3)
             ON CONFLICT(id) DO UPDATE SET name=excluded.name,username=excluded.username
             RETURNING id,name,username,balance
         """, user["id"], user["name"], user["username"])
@@ -36,24 +36,24 @@ class Store:
     async def catalog(self):
         return await self.pool.fetch("""
             SELECT l.*,u.name AS seller_name
-            FROM listings l JOIN users u ON l.seller_id=u.id
+            FROM rakmarket_listings l JOIN rakmarket_users u ON l.seller_id=u.id
             WHERE l.status='active' ORDER BY l.created_at DESC LIMIT 250
         """)
 
     async def create_listing(self, uid, values, moderation):
         status = "pending" if moderation else "active"
         return await self.pool.fetchrow("""
-            INSERT INTO listings(seller_id,title,description,server,nickname,level,game_money,price,status)
+            INSERT INTO rakmarket_listings(seller_id,title,description,server,nickname,level,game_money,price,status)
             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *
         """,uid,values["title"],values["description"],values["server"],values["nickname"],
            values["level"],values["game_money"],values["price"],status)
 
     async def own_listings(self, uid):
-        return await self.pool.fetch("SELECT * FROM listings WHERE seller_id=$1 ORDER BY created_at DESC LIMIT 250",uid)
+        return await self.pool.fetch("SELECT * FROM rakmarket_listings WHERE seller_id=$1 ORDER BY created_at DESC LIMIT 250",uid)
 
     async def archive(self, uid, lid):
         row = await self.pool.fetchrow("""
-            UPDATE listings SET status='archived' WHERE seller_id=$1 AND id=$2
+            UPDATE rakmarket_listings SET status='archived' WHERE seller_id=$1 AND id=$2
             AND status IN ('pending','active','rejected') RETURNING id
         """,uid,lid)
         if not row:
@@ -61,22 +61,22 @@ class Store:
 
     async def buy(self, uid, lid):
         async with self.pool.acquire() as con, con.transaction():
-            listing = await con.fetchrow("SELECT * FROM listings WHERE id=$1 FOR UPDATE",lid)
+            listing = await con.fetchrow("SELECT * FROM rakmarket_listings WHERE id=$1 FOR UPDATE",lid)
             if not listing or listing["status"] != "active":
                 raise UserError("Объявление уже недоступно.",409)
             if listing["seller_id"] == uid:
                 raise UserError("Нельзя купить своё объявление.")
             updated = await con.fetchrow("""
-                UPDATE users SET balance=balance-$2 WHERE id=$1 AND balance >= $2 RETURNING id
+                UPDATE rakmarket_users SET balance=balance-$2 WHERE id=$1 AND balance >= $2 RETURNING id
             """,uid,listing["price"])
             if not updated:
                 raise UserError("Недостаточно средств. Пополните баланс.",409)
             order = await con.fetchrow("""
-                INSERT INTO orders(listing_id,buyer_id,seller_id,amount,status)
+                INSERT INTO rakmarket_orders(listing_id,buyer_id,seller_id,amount,status)
                 VALUES($1,$2,$3,$4,'reserved') RETURNING *
             """,lid,uid,listing["seller_id"],listing["price"])
-            await con.execute("UPDATE listings SET status='reserved' WHERE id=$1",lid)
-            await con.execute("INSERT INTO wallet_events(user_id,delta,kind,reference) VALUES($1,$2,'purchase',$3)",
+            await con.execute("UPDATE rakmarket_listings SET status='reserved' WHERE id=$1",lid)
+            await con.execute("INSERT INTO rakmarket_wallet_events(user_id,delta,kind,reference) VALUES($1,$2,'purchase',$3)",
                               uid,-listing["price"],str(order["id"]))
             return order
 
@@ -85,14 +85,14 @@ class Store:
             SELECT o.*,l.title,l.server,l.nickname,
             b.username AS buyer_username,b.name AS buyer_name,
             s.username AS seller_username,s.name AS seller_name
-            FROM orders o JOIN listings l ON l.id=o.listing_id JOIN users b ON b.id=o.buyer_id
-            JOIN users s ON s.id=o.seller_id WHERE o.buyer_id=$1 OR o.seller_id=$1
+            FROM rakmarket_orders o JOIN rakmarket_listings l ON l.id=o.listing_id JOIN rakmarket_users b ON b.id=o.buyer_id
+            JOIN rakmarket_users s ON s.id=o.seller_id WHERE o.buyer_id=$1 OR o.seller_id=$1
             ORDER BY o.created_at DESC LIMIT 250
         """,uid)
 
     async def order_action(self, uid, oid, action, reason="", admin=False):
         async with self.pool.acquire() as con, con.transaction():
-            order = await con.fetchrow("SELECT * FROM orders WHERE id=$1 FOR UPDATE",oid)
+            order = await con.fetchrow("SELECT * FROM rakmarket_orders WHERE id=$1 FOR UPDATE",oid)
             if not order:
                 raise UserError("Сделка не найдена.",404)
             buyer, seller = order["buyer_id"],order["seller_id"]
@@ -108,7 +108,7 @@ class Store:
                 new,recipient,kind = "completed",seller,"sale"
             elif action == "dispute" and uid in (buyer,seller) and status in ("reserved","transferred"):
                 new = "disputed"
-                await con.execute("UPDATE orders SET dispute=$2 WHERE id=$1",oid,reason)
+                await con.execute("UPDATE rakmarket_orders SET dispute=$2 WHERE id=$1",oid,reason)
             elif action == "cancel" and uid == seller and status == "reserved":
                 new,recipient,kind = "refunded",buyer,"refund"
             elif admin and status == "disputed" and action in ("resolve_release","resolve_refund"):
@@ -119,90 +119,90 @@ class Store:
             else:
                 raise UserError("Это действие сейчас недоступно.",409)
             if recipient:
-                await con.execute("UPDATE users SET balance=balance+$2 WHERE id=$1",recipient,order["amount"])
-                await con.execute("INSERT INTO wallet_events(user_id,delta,kind,reference) VALUES($1,$2,$3,$4)",
+                await con.execute("UPDATE rakmarket_users SET balance=balance+$2 WHERE id=$1",recipient,order["amount"])
+                await con.execute("INSERT INTO rakmarket_wallet_events(user_id,delta,kind,reference) VALUES($1,$2,$3,$4)",
                                   recipient,order["amount"],kind,str(oid))
-                await con.execute("UPDATE listings SET status=$2 WHERE id=$1",
+                await con.execute("UPDATE rakmarket_listings SET status=$2 WHERE id=$1",
                                   order["listing_id"],"sold" if new=="completed" else "archived")
-            await con.execute("UPDATE orders SET status=$2,updated_at=now() WHERE id=$1",oid,new)
+            await con.execute("UPDATE rakmarket_orders SET status=$2,updated_at=now() WHERE id=$1",oid,new)
             return dict(order) | {"status":new}
 
     async def deposits(self, uid):
         return await self.pool.fetch("""
-            SELECT id,amount,status,invoice_url,created_at,paid_at FROM deposits
+            SELECT id,amount,status,invoice_url,created_at,paid_at FROM rakmarket_deposits
             WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50
         """,uid)
 
     async def new_deposit(self, uid, amount):
         async with self.pool.acquire() as con, con.transaction():
-            await con.execute("SELECT id FROM users WHERE id=$1 FOR UPDATE",uid)
+            await con.execute("SELECT id FROM rakmarket_users WHERE id=$1 FOR UPDATE",uid)
             active = await con.fetchval("""
-                SELECT count(*) FROM deposits WHERE user_id=$1 AND status IN ('creating','active')
+                SELECT count(*) FROM rakmarket_deposits WHERE user_id=$1 AND status IN ('creating','active')
                 AND created_at > now()-interval '35 minutes'
             """,uid)
             if active >= 5:
                 raise UserError("У вас уже есть 5 неоплаченных счетов. Оплатите один или дождитесь истечения.",429)
             return await con.fetchrow("""
-                INSERT INTO deposits(id,user_id,amount,status) VALUES($1,$2,$3,'creating') RETURNING *
+                INSERT INTO rakmarket_deposits(id,user_id,amount,status) VALUES($1,$2,$3,'creating') RETURNING *
             """,uuid.uuid4(),uid,amount)
 
     async def set_invoice(self, did, invoice_id, url):
         return await self.pool.fetchrow("""
-            UPDATE deposits SET invoice_id=$2,invoice_url=$3,status='active' WHERE id=$1
+            UPDATE rakmarket_deposits SET invoice_id=$2,invoice_url=$3,status='active' WHERE id=$1
             RETURNING id,amount,status,invoice_url,created_at
         """,did,invoice_id,url)
 
     async def fail_deposit(self, did):
-        await self.pool.execute("UPDATE deposits SET status='failed' WHERE id=$1 AND status='creating'",did)
+        await self.pool.execute("UPDATE rakmarket_deposits SET status='failed' WHERE id=$1 AND status='creating'",did)
 
     async def deposit(self, uid, did):
-        row = await self.pool.fetchrow("SELECT * FROM deposits WHERE id=$1 AND user_id=$2",did,uid)
+        row = await self.pool.fetchrow("SELECT * FROM rakmarket_deposits WHERE id=$1 AND user_id=$2",did,uid)
         if not row:
             raise UserError("Счёт не найден.",404)
         return row
 
     async def pollable(self):
         return await self.pool.fetch("""
-            SELECT * FROM deposits WHERE status='active' ORDER BY created_at ASC
+            SELECT * FROM rakmarket_deposits WHERE status='active' ORDER BY created_at ASC
         """)
 
     async def process_invoice(self, did, invoice):
         async with self.pool.acquire() as con, con.transaction():
-            dep = await con.fetchrow("SELECT * FROM deposits WHERE id=$1 FOR UPDATE",did)
+            dep = await con.fetchrow("SELECT * FROM rakmarket_deposits WHERE id=$1 FOR UPDATE",did)
             if not dep or dep["status"] != "active":
                 return False
             if invoice.get("status") == "expired" and str(invoice.get("invoice_id")) == str(dep["invoice_id"]):
-                await con.execute("UPDATE deposits SET status='expired' WHERE id=$1",did)
+                await con.execute("UPDATE rakmarket_deposits SET status='expired' WHERE id=$1",did)
                 return False
             if not validate_invoice(invoice,dep):
                 return False
-            await con.execute("UPDATE users SET balance=balance+$2 WHERE id=$1",dep["user_id"],dep["amount"])
-            await con.execute("INSERT INTO wallet_events(user_id,delta,kind,reference) VALUES($1,$2,'deposit',$3)",
+            await con.execute("UPDATE rakmarket_users SET balance=balance+$2 WHERE id=$1",dep["user_id"],dep["amount"])
+            await con.execute("INSERT INTO rakmarket_wallet_events(user_id,delta,kind,reference) VALUES($1,$2,'deposit',$3)",
                               dep["user_id"],dep["amount"],str(did))
-            await con.execute("UPDATE deposits SET status='paid',paid_at=now() WHERE id=$1",did)
+            await con.execute("UPDATE rakmarket_deposits SET status='paid',paid_at=now() WHERE id=$1",did)
             return True
 
     async def ledger(self, uid):
         return await self.pool.fetch("""
-            SELECT delta,kind,reference,created_at FROM wallet_events WHERE user_id=$1
+            SELECT delta,kind,reference,created_at FROM rakmarket_wallet_events WHERE user_id=$1
             ORDER BY created_at DESC LIMIT 100
         """,uid)
 
     async def admin_queue(self):
         return {
             "listings": await self.pool.fetch("""
-                SELECT l.*,u.name AS seller_name FROM listings l JOIN users u ON l.seller_id=u.id
+                SELECT l.*,u.name AS seller_name FROM rakmarket_listings l JOIN rakmarket_users u ON l.seller_id=u.id
                 WHERE l.status='pending' ORDER BY l.created_at LIMIT 100
             """),
             "disputes": await self.pool.fetch("""
-                SELECT o.*,l.title FROM orders o JOIN listings l ON l.id=o.listing_id
+                SELECT o.*,l.title FROM rakmarket_orders o JOIN rakmarket_listings l ON l.id=o.listing_id
                 WHERE o.status='disputed' ORDER BY o.created_at LIMIT 100
             """)
         }
 
     async def moderate(self, lid, approve):
         row = await self.pool.fetchrow("""
-            UPDATE listings SET status=$2 WHERE id=$1 AND status='pending' RETURNING seller_id,title
+            UPDATE rakmarket_listings SET status=$2 WHERE id=$1 AND status='pending' RETURNING seller_id,title
         """,lid,"active" if approve else "rejected")
         if not row:
             raise UserError("Объявление уже обработано.",409)

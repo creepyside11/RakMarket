@@ -37,7 +37,7 @@ class FakeCrypto:
 class ApiTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.store=await Store.connect(DSN)
-        await self.store.pool.execute("TRUNCATE wallet_events,deposits,orders,listings,users RESTART IDENTITY CASCADE")
+        await self.store.pool.execute("TRUNCATE rakmarket_wallet_events,rakmarket_deposits,rakmarket_orders,rakmarket_listings,rakmarket_users RESTART IDENTITY CASCADE")
         app=create_app(Config(TOKEN,"test",DSN,"https://rakmarket.bothost.tech",3000,True,frozenset({99}),False))
         app.cleanup_ctx.clear()
         app["store"]=self.store
