@@ -46,7 +46,7 @@ async def boundary(request, handler):
         response = respond({"error":"Внутренняя ошибка. Попробуйте позже."},500)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["Cache-Control"] = "no-store" if request.path == "/" or request.path.startswith("/api/") else "no-cache, must-revalidate"
+    response.headers["Cache-Control"] = "no-store" if request.path in ("/","/health") or request.path.startswith("/api/") else "no-cache, must-revalidate"
     response.headers["X-RakMarket-Release"] = RELEASE
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self'; "
@@ -290,7 +290,7 @@ def create_app(cfg):
     app["cfg"] = cfg
     app.cleanup_ctx.append(lifecycle)
     app.add_routes([
-        web.get("/",index),web.get("/api/health",health),web.get("/api/me",me),
+        web.get("/",index),web.get("/health",health),web.get("/api/health",health),web.get("/api/me",me),
         web.get("/api/catalog",catalog),web.get("/api/listings/mine",own),
         web.post("/api/listings",create_listing),web.post("/api/listings/{id}/archive",archive),
         web.post("/api/listings/{id}/buy",buy),web.get("/api/orders",orders),
@@ -306,4 +306,10 @@ def create_app(cfg):
 def main():
     logging.basicConfig(level=logging.INFO,format="%(asctime)s %(levelname)s %(message)s")
     cfg = Config.load()
-    web.run_app(create_app(cfg),host="0.0.0.0",port=cfg.port,access_log=None)
+    # Validate the presence of the web UI before starting the long-polling bot.
+    for asset in ("index.html","style.css","app.js","icons.svg"):
+        if not (WEB/asset).is_file():
+            raise RuntimeError(f"Missing Mini App asset: {asset}")
+    log.info("Starting RakMarket HTTP on 0.0.0.0:%s | public URL: %s", cfg.port, cfg.web_url)
+    web.run_app(create_app(cfg),host="0.0.0.0",port=cfg.port,access_log=None,
+                print=lambda message: log.info("RakMarket HTTP ready: %s",message))
