@@ -14,6 +14,7 @@ from .config import Config
 from .crypto import CryptoPay
 from .security import authenticate, field, integer, listing_fields, money, rubles, UserError
 from .store import Store
+from .release import RELEASE
 
 log = logging.getLogger(__name__)
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -45,7 +46,8 @@ async def boundary(request, handler):
         response = respond({"error":"Внутренняя ошибка. Попробуйте позже."},500)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["Cache-Control"] = "no-store" if request.path == "/" or request.path.startswith("/api/") else "public,max-age=3600"
+    response.headers["Cache-Control"] = "no-store" if request.path == "/" or request.path.startswith("/api/") else "no-cache, must-revalidate"
+    response.headers["X-RakMarket-Release"] = RELEASE
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self'; "
         "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
@@ -101,7 +103,10 @@ async def notify(app, user_id, text):
 
 async def health(request):
     await request.app["store"].pool.fetchval("SELECT 1")
-    return respond({"status":"ok"})
+    cfg = request.app["cfg"]
+    return respond({"status":"ok", "release":RELEASE,
+                    "payment_network":"testnet" if cfg.crypto_testnet else "production",
+                    "payments_enabled":cfg.payments_enabled})
 
 
 async def index(request):
@@ -259,6 +264,7 @@ async def poll_deposits(app):
 
 async def lifecycle(app):
     cfg = app["cfg"]
+    log.info("RakMarket release %s | Crypto Pay: %s", RELEASE, "testnet" if cfg.crypto_testnet else "production")
     if not cfg.payments_enabled:
         log.warning("Real payments are paused until ADMIN_IDS is configured")
     app["store"] = await Store.connect(cfg.db_url,cfg.crypto_testnet)

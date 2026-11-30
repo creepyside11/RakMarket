@@ -10,6 +10,7 @@ from aiohttp.test_utils import TestClient,TestServer
 from rakmarket.app import create_app
 from rakmarket.config import Config
 from rakmarket.store import Store
+from rakmarket.release import RELEASE
 
 DSN=os.environ.get("TEST_DATABASE_URL")
 TOKEN="12345:dummy"
@@ -54,6 +55,23 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         response=await self.client.request(method,path,headers=auth(uid) if uid else {},json=data)
         self.assertEqual(response.status,status,await response.text())
         return await response.json()
+
+    async def test_release_and_cache_headers(self):
+        response=await self.client.get("/api/health")
+        self.assertEqual(response.status,200)
+        payload=await response.json()
+        self.assertEqual(payload["release"],RELEASE)
+        self.assertEqual(payload["payment_network"],"testnet")
+        self.assertEqual(response.headers["X-RakMarket-Release"],RELEASE)
+        self.assertEqual(response.headers["Cache-Control"],"no-store")
+        page=await self.client.get("/")
+        self.assertEqual(page.status,200)
+        self.assertIn(RELEASE,await page.text())
+        self.assertEqual(page.headers["Cache-Control"],"no-store")
+        svg=await self.client.get("/assets/icons.svg")
+        self.assertEqual(svg.status,200)
+        self.assertIn("no-cache",svg.headers["Cache-Control"])
+        self.assertIn('id="plus"',await svg.text())
 
     async def test_workflow(self):
         await self.request("GET","/api/health")

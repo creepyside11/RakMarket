@@ -2,10 +2,19 @@ import re
 import unittest
 from pathlib import Path
 from xml.etree import ElementTree
+from rakmarket.release import RELEASE, mini_app_url
 
 WEB=Path(__file__).resolve().parent.parent/"web"
 
 class AssetTest(unittest.TestCase):
+    def test_release_matches_web_and_bot(self):
+        html=(WEB/"index.html").read_text()
+        self.assertIn(f'name="rakmarket-release" content="{RELEASE}"',html)
+        self.assertIn("style.css?v="+RELEASE,html)
+        self.assertIn("app.js?v="+RELEASE,html)
+        self.assertIn("v="+RELEASE,mini_app_url("https://rakmarket.bothost.tech","wallet"))
+        self.assertIn("page=wallet",mini_app_url("https://rakmarket.bothost.tech","wallet"))
+
     def test_six_original_section_backgrounds(self):
         for page in ("market","sell","orders","wallet","profile","admin"):
             file=WEB/"backgrounds"/(page+".webp")

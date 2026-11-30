@@ -2,6 +2,7 @@ import asyncio
 import logging
 import aiohttp
 from .security import rubles
+from .release import mini_app_url
 
 log = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ class Bot:
 
     def keyboard(self, page="market"):
         return {"inline_keyboard":[
-            [{"text":"🛒 Открыть RakMarket","web_app":{"url":self.web_url+"?page="+page}}],
+            [{"text":"🛒 Открыть RakMarket","web_app":{"url":mini_app_url(self.web_url,page)}}],
             [{"text":"🛟 Поддержка","url":"https://t.me/rakcrmp_support"}]
         ]}
 
@@ -47,7 +48,7 @@ class Bot:
                         {"command":"orders","description":"Мои сделки"},
                         {"command":"support","description":"Поддержка"}])
                     await self.call("setChatMenuButton",menu_button={
-                        "type":"web_app","text":"RakMarket","web_app":{"url":self.web_url}})
+                        "type":"web_app","text":"RakMarket","web_app":{"url":mini_app_url(self.web_url)}})
                     configured = True
                 params = {"timeout":25,"allowed_updates":["message"]}
                 if offset is not None:

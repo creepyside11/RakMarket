@@ -141,3 +141,5 @@
 .summary .summary-wallet{background-image:linear-gradient(100deg,#13131ae8,#14131aa3),var(--wallet-art)}
 .summary .summary-orders{background-image:linear-gradient(100deg,#13131ae8,#14131aa3),var(--orders-art)}
 .summary .summary-support{background-image:linear-gradient(100deg,#13131ae8,#14131aa3),var(--profile-art)}
+
+.release-label{color:#716d79;font-size:10px;letter-spacing:.045em;text-align:center;padding:22px 0 6px}
