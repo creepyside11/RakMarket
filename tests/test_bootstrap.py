@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from main import select_source, source_version
 from rakmarket.release import RELEASE
@@ -43,6 +44,34 @@ class BootstrapTest(unittest.TestCase):
         result=subprocess.run([sys.executable,"-c",code,str(self.mount),str(self.image)],
                               cwd=self.mount,capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)
+
+    def test_permission_error_during_stat_falls_back(self):
+        original = Path.is_file
+        def deny_mount(path):
+            if self.mount in path.parents:
+                raise PermissionError(13,"Permission denied",str(path))
+            return original(path)
+        with patch.object(Path, "is_file", deny_mount):
+            self.assertEqual(select_source(self.mount,self.image,self.mount),self.image)
+
+    def test_unreadable_package_falls_back_and_imports(self):
+        package = self.mount / "rakmarket"
+        package.mkdir()
+        (package / "__init__.py").touch()
+        package.chmod(0)
+        try:
+            # Run the actual import inside another interpreter; no external services.
+            code = (
+                "from pathlib import Path; import sys; from main import select_source; "
+                "root=select_source(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[1])); "
+                "sys.path.insert(0,str(root)); import rakmarket.app; "
+                "assert Path(rakmarket.app.__file__).resolve().parent.parent == root"
+            )
+            result=subprocess.run([sys.executable,"-c",code,str(self.mount),str(self.image)],
+                                  cwd=self.mount,capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+        finally:
+            package.chmod(0o700)
 
     def test_partial_package_cannot_shadow_image(self):
         (self.mount / "rakmarket").mkdir()
