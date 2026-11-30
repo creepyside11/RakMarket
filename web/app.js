@@ -14,6 +14,13 @@ function el(tag, cls = "", value) {
   if (value !== undefined) node.textContent = String(value);
   return node;
 }
+function icon(name, cls = "") {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("class","icon "+cls); svg.setAttribute("viewBox","0 0 24 24");
+  svg.setAttribute("aria-hidden","true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg","use");
+  use.setAttribute("href","/assets/icons.svg#"+name); svg.append(use); return svg;
+}
 function replace(node, ...children) { node.replaceChildren(...children); }
 function toast(message, error = false) {
   const n = $("toast"); n.textContent = message; n.classList.toggle("error", error); n.hidden = false;
@@ -23,12 +30,22 @@ function notice(title, text, retry = false) {
   $("notice").hidden = false; $("notice-title").textContent = title; $("notice-text").textContent = text; $("retry").hidden = !retry;
 }
 function empty(title, message, action) {
-  const n = el("div","empty"); n.append(el("span","empty-icon","◇"), el("strong","",title),el("p","",message));
+  const n = el("div","empty"); n.append(icon("box","empty-icon"), el("strong","",title),el("p","",message));
   if (action) n.append(button(action[0],action[1],"secondary"));
   return n;
 }
 function button(text, handler, variant = "primary") {
-  const n = el("button","button "+variant,text); n.type = "button";
+  const n = el("button","button "+variant); n.type = "button";
+  const actionIcons = [
+    [/^(Купить|Выплатить|Вернуть)/,"wallet"],[/^(Оплатить|Перейти к оплате)/,"crypto"],
+    [/^Проверить/,"refresh"],[/^(Подтвердить|Передача выполнена|Одобрить)/,"check"],
+    [/^(Открыть спор|Зарезервировать)/,"shield"],[/^(Связаться|Поддержка)/,"support"],
+    [/^(Разместить|Выставить)/,"plus"],[/^Открыть витрину/,"market"],
+    [/^(Отмена|Отменить|Снять|Отклонить)/,"close"],[/^Подробнее/,"chevron"]
+  ];
+  const actionIcon = actionIcons.find(([rule])=>rule.test(text));
+  if(actionIcon)n.append(icon(actionIcon[1]));
+  n.append(el("span","",text));
   n.addEventListener("click", async () => {
     if (n.disabled) return;
     n.disabled = true;
@@ -53,6 +70,8 @@ function updateMe(data) {
   state.me = data; $("top-balance").textContent = fmt(data.balance); $("wallet-balance").textContent = fmt(data.balance);
   $("profile-name").textContent = data.name; $("profile-user").textContent = data.username ? "@"+data.username : "Telegram ID: "+data.id;
   $("admin-link").hidden = !data.admin; $("testnet").hidden = !data.testnet;
+  $("payments-unavailable").hidden = data.payments_enabled !== false;
+  $("deposit-form").querySelector('[type=submit]').disabled = data.payments_enabled === false;
   if (data.testnet) {
     notice("Тестовый режим","Crypto Pay работает в тестовой сети. Сделки и пополнения не предназначены для реальных расчётов.");
   }
@@ -71,7 +90,7 @@ function ask(title, text, action, label = "Подтвердить") {
     button("Отмена",closeModal,"secondary wide"));
 }
 function art(item) {
-  const n=el("div","listing-art"); n.append(el("span","level-badge",item.level+" LVL"),el("span","listing-letter","R")); return n;
+  const n=el("div","listing-art"); n.append(el("span","level-badge",item.level+" LVL"),icon("account","listing-icon")); return n;
 }
 function showListing(item) {
   const own = Number(item.seller_id)===Number(state.me?.id);

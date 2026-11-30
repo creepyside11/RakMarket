@@ -3,3 +3,141 @@
 @media(min-width:600px){.shell{padding-left:24px;padding-right:24px}.hero{min-height:278px;padding:31px}.hero-body{max-width:68%}.hero-art{right:1%;top:0;width:44%}.hero p{font-size:14px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.listing-art{min-height:143px}.summary>div{padding:17px}.topbar{height:94px}}
 @media(max-width:360px){.shell{padding-left:12px;padding-right:12px}.hero{padding-left:15px}.hero h1{font-size:30px}.hero-art{right:-14%;width:57%}.brand strong{font-size:19px}.listing-info{padding:10px}.nav-item{font-size:9px}.chips{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* RakMarket visual identity: six original cinematic section backgrounds. */
+:root{
+  --market-art:url("/assets/backgrounds/market.webp");
+  --sell-art:url("/assets/backgrounds/sell.webp");
+  --orders-art:url("/assets/backgrounds/orders.webp");
+  --wallet-art:url("/assets/backgrounds/wallet.webp");
+  --profile-art:url("/assets/backgrounds/profile.webp");
+  --admin-art:url("/assets/backgrounds/admin.webp");
+}
+.brand{gap:12px;min-width:0;flex:1}
+.brand .brand-avatar{
+  width:49px;height:49px;flex:0 0 49px;object-fit:cover;
+  border:0;border-radius:50%;background:transparent;
+  box-shadow:0 0 19px #ef252528;
+}
+.brand-title{min-width:0}
+.brand strong{
+  display:flex;align-items:center;gap:4px;white-space:nowrap;
+  font-weight:820;font-size:21px;letter-spacing:.35px;line-height:1.15;
+}
+.brand strong .brand-rak{color:#f6f4f6}
+.brand strong .brand-market{color:#ff554b}
+.brand small{font-size:8px;letter-spacing:.15em;white-space:nowrap}
+.balance-pill{flex-shrink:0}
+.icon{display:inline-block;width:22px;height:22px;flex-shrink:0;vertical-align:middle;fill:none;color:inherit}
+.button .icon{width:18px;height:18px}
+.icon-button{display:inline-flex;align-items:center;justify-content:center}
+.icon-button .icon{width:19px;height:19px}
+.hero{
+  background-image:linear-gradient(90deg,#160f15d9 0%,#160f15a3 42%,#100c1233 72%,#0b090d17 100%),var(--market-art);
+  background-position:center,right center;background-size:cover,cover;
+  min-height:240px;
+  border:1px solid #6b292e;box-shadow:0 12px 45px #a718191f;
+}
+.hero:after{background:linear-gradient(180deg,transparent 62%,#0e0a0e44)}
+.hero-body{max-width:80%}
+.hero h1{line-height:1.06;letter-spacing:-.8px}
+.hero p{text-shadow:0 1px 9px #080709;max-width:237px}
+.summary>div{position:relative;overflow:hidden;background-size:cover;background-position:right center;min-height:100px}
+.summary .summary-wallet{background-image:linear-gradient(100deg,#13131ae8,#14131ad9),var(--wallet-art)}
+.summary .summary-orders{background-image:linear-gradient(100deg,#13131ae8,#14131ad9),var(--orders-art)}
+.summary .summary-support{background-image:linear-gradient(100deg,#13131ae8,#14131ad9),var(--profile-art)}
+.summary .mini-icon{width:25px;height:25px;color:#ff6357;margin:0 auto 7px;filter:drop-shadow(0 1px 6px #ed323c50)}
+.summary strong{font-size:12px;letter-spacing:.15px}
+.search .icon{width:19px;height:19px;color:#a19aa7}
+.themed-page{--section-art:var(--market-art)}
+#sell{--section-art:var(--sell-art)}
+#orders{--section-art:var(--orders-art)}
+#wallet{--section-art:var(--wallet-art)}
+#profile{--section-art:var(--profile-art)}
+#admin{--section-art:var(--admin-art)}
+.themed-page .page-head{
+  position:relative;overflow:hidden;border:1px solid #4d272c;border-radius:20px;
+  padding:25px 19px;min-height:150px;margin:0 0 18px;
+  display:flex;flex-direction:column;justify-content:center;
+  background-image:linear-gradient(90deg,#130f16d9,#1810186b 55%,#100b0e22),var(--section-art);
+  background-size:cover,cover;background-position:center,right center;
+  box-shadow:0 8px 27px #10060966;
+}
+.themed-page .page-head .eyebrow,.themed-page .page-head h1,.themed-page .page-head p{max-width:76%;text-shadow:0 1px 12px #080609}
+.themed-page .page-head h1{font-size:clamp(27px,6vw,35px);line-height:1.12;letter-spacing:-.6px;overflow-wrap:anywhere;margin:9px 0}
+.themed-page .page-head p{color:#e0d9dc;line-height:1.5;font-size:12px}
+.themed-page .form{
+  background-image:linear-gradient(140deg,#17171ef0,#15141cf7 68%),var(--section-art);
+  background-size:cover;background-position:top right;
+}
+.wallet-card{
+  background-image:linear-gradient(95deg,#230e17ed,#32111cb3 52%,#230e174d),var(--wallet-art);
+  background-size:cover;background-position:center,right center;
+  position:relative;overflow:hidden;border-color:#873838;
+}
+.wallet-card>span:last-child{align-items:center;width:100%;text-shadow:0 1px 7px black}
+.wallet-card strong{position:relative;max-width:76%}
+.wallet-indicator .icon{width:20px;height:20px;color:#ff7168}
+.crypto-tag{gap:4px;align-items:center}
+.crypto-tag .icon{width:15px;height:15px}
+.listing-art{
+  min-height:120px;
+  background-image:linear-gradient(110deg,#190e1680,#140a100d),var(--market-art);
+  background-size:cover;background-position:center,right center;
+  align-items:flex-end;justify-content:flex-end;padding:8px;
+}
+.listing-art:after{background:linear-gradient(180deg,#0a080a16,transparent 60%,#09080a64)}
+.listing-art .listing-icon{
+  z-index:2;width:33px;height:33px;padding:6px;border:1px solid #ad4d526e;border-radius:11px;
+  background:#21131cd9;box-shadow:0 0 15px #ff393628;color:#ff9a91
+}
+.level-badge{border:1px solid #a74b4e5e;backdrop-filter:blur(7px)}
+.empty{
+  min-height:158px;
+  background-image:linear-gradient(90deg,#15131aee,#17141bed 60%,#15131acc),var(--section-art,var(--market-art));
+  background-size:cover;background-position:center,right center;border-color:#492e39;
+}
+.empty .empty-icon{display:block;width:31px;height:31px;margin:0 auto 10px;color:#ff6a60}
+.profile-card{background-image:linear-gradient(100deg,#18151de8,#19141ed1),var(--profile-art);background-size:cover;background-position:right center}
+.profile-card img{width:65px;height:65px;border-radius:50%;object-fit:cover;border:0}
+.row-link{position:relative;overflow:hidden;background:linear-gradient(100deg,#17171f,#19151d)}
+.row-label{display:flex!important;align-items:center;gap:12px}
+.row-label>.icon{color:#fd6d61;width:22px;height:22px}
+.row-arrow{color:#b08e95;width:18px;height:18px}
+.row-link[data-nav="sell"]{background-image:linear-gradient(90deg,#17171ff5,#17171fcd),var(--sell-art)}
+.row-link[data-nav="orders"]{background-image:linear-gradient(90deg,#17171ff5,#17171fcd),var(--orders-art)}
+.row-link[data-nav="wallet"]{background-image:linear-gradient(90deg,#17171ff5,#17171fcd),var(--wallet-art)}
+.row-link[data-nav="admin"]{background-image:linear-gradient(90deg,#17171ff5,#17171fcd),var(--admin-art)}
+.row-link[href]{background-image:linear-gradient(90deg,#17171ff5,#17171fcd),var(--profile-art)}
+.row-link{background-size:cover;background-position:right center}
+.rules{background-image:linear-gradient(90deg,#14141bf5,#14141bd6),var(--orders-art);background-size:cover;background-position:right center}
+.navigation .nav-item .icon{width:24px;height:24px;stroke:none;fill:none}
+.navigation .nav-item.active .icon{filter:drop-shadow(0 0 7px #e7424250)}
+.navigation .plus-icon{
+  display:flex;align-items:center;justify-content:center;position:relative;
+  width:38px;height:38px;background:linear-gradient(145deg,#ff6b58,#e02735 60%,#b31825);
+  border:1px solid #ff7f71;box-shadow:0 4px 16px #e2313866;border-radius:13px
+}
+.navigation .plus-icon .icon{width:25px;height:25px;color:#fff}
+@media(min-width:600px){
+  .brand .brand-avatar{width:55px;height:55px;flex-basis:55px}
+  .brand strong{font-size:24px;gap:5px}
+  .hero{min-height:290px;background-position:center,center right}
+  .hero-body{max-width:68%}
+  .themed-page .page-head{min-height:178px;padding:28px}
+  .themed-page .page-head p{font-size:14px}
+  .listing-art{min-height:145px}
+}
+@media(max-width:360px){
+  .brand{gap:8px}
+  .brand .brand-avatar{width:42px;height:42px;flex-basis:42px}
+  .brand strong{font-size:19px;gap:3px;letter-spacing:.15px}
+  .brand small{font-size:7px;letter-spacing:.08em}
+  .balance-pill{min-width:79px;padding:6px 9px}
+  .hero-body{max-width:88%}
+  .themed-page .page-head{padding:22px 15px}
+}
+.actions .button .icon,.listing .button .icon{width:15px;height:15px}
+.summary .summary-wallet{background-image:linear-gradient(100deg,#13131ae8,#14131aa3),var(--wallet-art)}
+.summary .summary-orders{background-image:linear-gradient(100deg,#13131ae8,#14131aa3),var(--orders-art)}
+.summary .summary-support{background-image:linear-gradient(100deg,#13131ae8,#14131aa3),var(--profile-art)}

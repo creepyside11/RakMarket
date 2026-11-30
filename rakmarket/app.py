@@ -85,6 +85,11 @@ def admin(req):
     return uid(req) in req.app["cfg"].admin_ids
 
 
+def require_payments(req):
+    if not req.app["cfg"].payments_enabled:
+        raise UserError("Расчёты пока недоступны. Обратитесь в поддержку RakMarket.",503)
+
+
 def require_admin(req):
     if not admin(req):
         raise UserError("Доступ запрещён.",403)
@@ -104,7 +109,7 @@ async def index(request):
 
 
 async def me(req):
-    return respond(dict(req["user"]) | {"admin":admin(req),"testnet":req.app["cfg"].crypto_testnet})
+    return respond(dict(req["user"]) | {"admin":admin(req),"testnet":req.app["cfg"].crypto_testnet,"payments_enabled":req.app["cfg"].payments_enabled})
 
 
 async def catalog(req):
@@ -132,6 +137,7 @@ async def archive(req):
 
 
 async def buy(req):
+    require_payments(req)
     if not req["user"]["username"]:
         raise UserError("Для сделки укажите username в настройках Telegram и откройте приложение заново.")
     order = await req.app["store"].buy(uid(req),path_id(req))
@@ -165,10 +171,11 @@ async def order_action(req):
 async def wallet(req):
     store = req.app["store"]
     return respond({"balance":req["user"]["balance"],"deposits":await store.deposits(uid(req)),
-                    "events":await store.ledger(uid(req)),"testnet":req.app["cfg"].crypto_testnet})
+                    "events":await store.ledger(uid(req)),"testnet":req.app["cfg"].crypto_testnet,"payments_enabled":req.app["cfg"].payments_enabled})
 
 
 async def create_deposit(req):
+    require_payments(req)
     amount = money((await body(req)).get("amount"),1000,10_000_000)
     store = req.app["store"]
     dep = await store.new_deposit(uid(req),amount)
@@ -252,6 +259,8 @@ async def poll_deposits(app):
 
 async def lifecycle(app):
     cfg = app["cfg"]
+    if not cfg.payments_enabled:
+        log.warning("Real payments are paused until ADMIN_IDS is configured")
     app["store"] = await Store.connect(cfg.db_url,cfg.crypto_testnet)
     try:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=40)) as session:

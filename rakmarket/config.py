@@ -14,6 +14,10 @@ class Config:
     admin_ids: frozenset[int]
     require_moderation: bool
 
+    @property
+    def payments_enabled(self):
+        return self.crypto_testnet or bool(self.admin_ids)
+
     @classmethod
     def load(cls):
         env = os.environ
@@ -31,12 +35,11 @@ class Config:
         if not token or not crypto or not db:
             raise RuntimeError("Required: BOT_TOKEN, CRYPTO_PAY_TOKEN, DATABASE_URL or PostgreSQL variables")
         admin_ids = frozenset(int(v.strip()) for v in env.get("ADMIN_IDS", "").split(",") if v.strip())
-        testnet = env.get("CRYPTO_PAY_TESTNET", "1") == "1"
+        network = env.get("CRYPTO_PAY_TESTNET", "0").strip()
+        if network not in {"0", "1"}:
+            raise RuntimeError("CRYPTO_PAY_TESTNET must be 0 (production) or 1 (testnet)")
+        testnet = network == "1"
         moderation = env.get("REQUIRE_MODERATION", "0" if testnet else "1") == "1"
-        if not testnet and not admin_ids:
-            raise RuntimeError("Real payments require ADMIN_IDS to resolve disputes")
-        if moderation and not admin_ids:
-            raise RuntimeError("Moderation requires ADMIN_IDS")
         web_url = env.get("WEB_APP_URL", "https://rakmarket.bothost.tech").rstrip("/")
         parsed = urlparse(web_url)
         if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:

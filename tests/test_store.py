@@ -74,8 +74,28 @@ class StoreTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.store.catalog(),[])
 
     async def test_separate_payment_modes(self):
-        with self.assertRaises(RuntimeError):
-            await Store.connect(DSN,testnet=False)
+        item=await self.store.create_listing(1,FIELDS,False)
+        dep=await self.store.new_deposit(2,2500)
+        await self.store.set_invoice(dep["id"],88,"https://t.me/send?start=test")
+        production=await Store.connect(DSN,testnet=False)
+        try:
+            self.assertEqual(production.prefix,"rakmarket_live_")
+            await production.pool.execute("TRUNCATE rakmarket_live_wallet_events, rakmarket_live_deposits, rakmarket_live_orders, rakmarket_live_listings, rakmarket_live_users RESTART IDENTITY CASCADE")
+            self.assertEqual((await production.user({"id":2,"name":"Real user","username":"realuser"}))["balance"],0)
+            self.assertEqual(await production.catalog(),[])
+            self.assertEqual(await production.deposits(2),[])
+            live_dep=await production.new_deposit(2,1000)
+            await production.set_invoice(live_dep["id"],88,"https://t.me/send?start=live")
+            self.assertEqual(await self.balance(2),10000)
+            self.assertEqual((await self.store.catalog())[0]["id"],item["id"])
+            self.assertEqual((await self.store.deposits(2))[0]["id"],dep["id"])
+        finally:
+            await production.pool.close()
+        reopened=await Store.connect(DSN,testnet=False)
+        try:
+            self.assertEqual((await reopened.deposits(2))[0]["id"],live_dep["id"])
+        finally:
+            await reopened.pool.close()
 
 
 @unittest.skipUnless(DSN,"set TEST_DATABASE_URL to a dedicated empty test database")
