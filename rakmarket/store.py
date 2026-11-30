@@ -58,6 +58,15 @@ class Store:
             WHERE l.status='active' ORDER BY l.created_at DESC LIMIT 250
         """)
 
+    async def can_view_avatar(self, viewer, account):
+        if viewer == account:
+            return True
+        # A registered seller is visible within the marketplace. Do not query
+        # Telegram for arbitrary account IDs submitted by callers.
+        return bool(await self.pool.fetchval(f"""
+            SELECT EXISTS(SELECT 1 FROM {self.prefix}listings WHERE seller_id=$1 AND status IN ('active','reserved','sold'))
+        """,account))
+
     async def profile(self, uid):
         profile = await self.pool.fetchrow(f"""
             SELECT u.id,u.name,u.bio,u.created_at,

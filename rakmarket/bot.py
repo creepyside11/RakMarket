@@ -1,7 +1,9 @@
 import asyncio
 import logging
+import re
 import aiohttp
 from .security import rubles
+from .avatar import MAX_PHOTO_BYTES, image_mime
 from .release import mini_app_url
 
 log = logging.getLogger(__name__)
@@ -11,6 +13,7 @@ class Bot:
     def __init__(self, session, token, web_url, store):
         self.session = session
         self.base = f"https://api.telegram.org/bot{token}"
+        self.file_base = f"https://api.telegram.org/file/bot{token}"
         self.web_url = web_url
         self.store = store
 
@@ -20,6 +23,39 @@ class Bot:
             if not result.get("ok"):
                 raise RuntimeError(f"Telegram {method}: error {result.get('error_code')}")
             return result.get("result")
+
+    async def profile_photo(self, uid):
+        """Fetch only Telegram's own permitted profile photo, never arbitrary URLs."""
+        try:
+            result=await self.call("getUserProfilePhotos",user_id=uid,limit=1)
+            sizes=result.get("photos",[])
+            if not sizes or not sizes[0]:
+                return None
+            candidates=[p for p in sizes[0] if p.get("file_size",0)<=MAX_PHOTO_BYTES]
+            if not candidates:
+                return None
+            # Prefer a thumbnail near 320 px instead of downloading the original.
+            photo=min(candidates,key=lambda p:abs(max(p.get("width",0),p.get("height",0))-320))
+            file=await self.call("getFile",file_id=photo["file_id"])
+            path=file.get("file_path","")
+            if not isinstance(path,str) or not re.fullmatch(r"photos/[A-Za-z0-9_.-]{1,160}",path) or ".." in path:
+                return None
+            if file.get("file_size",0)>MAX_PHOTO_BYTES:
+                return None
+            async with self.session.get(f"{self.file_base}/{path}",allow_redirects=False) as response:
+                if response.status!=200 or (response.content_length or 0)>MAX_PHOTO_BYTES:
+                    return None
+                data=bytearray()
+                async for chunk in response.content.iter_chunked(16384):
+                    data.extend(chunk)
+                    if len(data)>MAX_PHOTO_BYTES:
+                        return None
+            raw=bytes(data)
+            mime=image_mime(raw)
+            return (mime,raw) if mime else None
+        except (aiohttp.ClientError,RuntimeError,TimeoutError,ValueError,KeyError,TypeError,AttributeError):
+            # Never log the Bot API file URL (it contains the token).
+            return None
 
     def keyboard(self, page="market"):
         return {"inline_keyboard":[

@@ -10,6 +10,8 @@ import aiohttp
 from aiohttp import web
 
 from .bot import Bot
+from .avatar import AvatarCache
+from .servers import options as server_options
 from .config import Config
 from .crypto import CryptoPay
 from .security import authenticate, field, integer, listing_fields, money, rubles, UserError
@@ -52,7 +54,7 @@ async def boundary(request, handler):
     response.headers["X-RakMarket-Release"] = RELEASE
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self'; "
-        "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+        "img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     )
     return response
 
@@ -117,6 +119,21 @@ async def index(request):
 
 async def me(req):
     return respond(dict(req["user"]) | {"admin":admin(req),"testnet":req.app["cfg"].crypto_testnet,"payments_enabled":req.app["cfg"].payments_enabled})
+
+
+async def servers(req):
+    return respond(server_options())
+
+
+async def avatar(req):
+    account=path_id(req)
+    if not await req.app["store"].can_view_avatar(uid(req),account):
+        raise UserError("Аватар недоступен.",404)
+    photo=await req.app["avatars"].get(account)
+    if not photo:
+        raise UserError("Фото профиля недоступно.",404)
+    mime,data=photo
+    return web.Response(body=data,content_type=mime)
 
 
 async def public_profile(req):
@@ -292,6 +309,7 @@ async def lifecycle(app):
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=40)) as session:
             app["crypto"] = CryptoPay(session,cfg.crypto_token,cfg.crypto_testnet)
             app["bot"] = Bot(session,cfg.bot_token,cfg.web_url,app["store"])
+            app["avatars"] = AvatarCache(app["bot"])
             tasks = [asyncio.create_task(app["bot"].run()),asyncio.create_task(poll_deposits(app))]
             try:
                 yield
@@ -311,6 +329,7 @@ def create_app(cfg):
     app.cleanup_ctx.append(lifecycle)
     app.add_routes([
         web.get("/",index),web.get("/health",health),web.get("/api/health",health),web.get("/api/me",me),
+        web.get("/api/servers",servers),web.get("/api/avatars/{id}",avatar),
         web.get("/api/profiles/{id}",public_profile),web.post("/api/profile",edit_profile),
         web.get("/api/catalog",catalog),web.get("/api/listings/mine",own),
         web.post("/api/listings",create_listing),web.post("/api/listings/{id}/archive",archive),

@@ -14,9 +14,9 @@ MOUNT_ROOT = Path("/app")
 REQUIRED_FILES = (
     "rakmarket/__init__.py", "rakmarket/app.py", "rakmarket/config.py",
     "rakmarket/store.py", "rakmarket/schema.sql", "rakmarket/bot.py",
-    "rakmarket/crypto.py", "rakmarket/security.py", "rakmarket/release.py",
+    "rakmarket/crypto.py", "rakmarket/security.py", "rakmarket/release.py", "rakmarket/avatar.py", "rakmarket/servers.py",
     "web/index.html", "web/style.css", "web/app.js", "web/icons.svg", "web/logo.webp",
-    *(f"web/backgrounds/{name}.webp" for name in ("market", "sell", "orders", "wallet", "profile", "admin", "seller", "reviews", "listing", "topup", "secure", "support")),
+    *(f"web/backgrounds/{name}.webp" for name in ("market", "sell", "orders", "wallet", "profile", "admin", "seller", "reviews", "listing", "topup", "secure", "support", "servers", "search", "levels", "history", "avatar", "feedback")),
 )
 
 

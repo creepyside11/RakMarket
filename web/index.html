@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b10">
-<meta name="rakmarket-release" content="2026.11.30-r8">
+<meta name="rakmarket-release" content="2026.11.30-r9">
 <meta name="description" content="RakMarket — маркетплейс аккаунтов Black Russia">
 <title>RakMarket — маркетплейс</title>
 <link rel="icon" href="/assets/logo.webp">
-<link rel="stylesheet" href="/assets/style.css?v=2026.11.30-r8">
+<link rel="stylesheet" href="/assets/style.css?v=2026.11.30-r9">
 <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-<script src="/assets/app.js?v=2026.11.30-r8" defer></script>
+<script src="/assets/app.js?v=2026.11.30-r9" defer></script>
 </head>
 <body>
 <div class="ambient"></div>
@@ -31,16 +31,24 @@
   <div class="summary"><div class="summary-wallet"><svg class="icon mini-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#ruble"></use></svg><strong>Рубли</strong><small>Удобный баланс</small></div><div class="summary-orders"><svg class="icon mini-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg><strong>Резерв</strong><small>До подтверждения</small></div><div class="summary-support"><svg class="icon mini-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#support"></use></svg><strong>Поддержка</strong><small>В Telegram</small></div></div>
   <div class="heading"><div><h2>Аккаунты <span id="catalog-count" class="count">0</span></h2></div><button id="reload" class="icon-button" aria-label="Обновить каталог"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#refresh"></use></svg></button></div>
   <div class="filters"><label class="search"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg><input id="search" placeholder="Найти аккаунт или сервер" autocomplete="off"></label><select id="sort" aria-label="Сортировка"><option value="new">Новые</option><option value="cheap">Дешевле</option><option value="expensive">Дороже</option><option value="level">Уровень</option></select></div>
+  <div class="catalog-server-filter"><span>Сервер</span><select id="catalog-server" aria-label="Фильтр по серверу"><option value="">Все серверы</option></select></div>
   <div id="catalog" class="grid" aria-live="polite"></div>
 </section>
 <section id="sell" class="page themed-page" hidden>
   <div class="page-head"><h1>Новое объявление</h1><p>Расскажи покупателю об аккаунте Black Russia.</p></div>
   <form id="sell-form" class="panel form">
     <label>Название<input name="title" placeholder="Например: 42 LVL, богатый аккаунт" minlength="3" maxlength="100" required></label>
-    <label>Сервер<input name="server" placeholder="Название или номер сервера" maxlength="60" required></label>
+    <div class="server-field">
+      <label for="server-search">Сервер</label>
+      <div class="server-picker">
+        <div class="server-picker-head"><strong>Выберите игровой сервер</strong><span id="server-count">92 сервера</span></div>
+        <input id="server-search" type="search" placeholder="Номер или название" autocomplete="off">
+        <select id="server-select" name="server" aria-label="Выбор сервера Black Russia" required><option value="">Выберите сервер</option></select>
+      </div>
+    </div>
     <label>Игровой ник<input name="nickname" placeholder="Имя персонажа" maxlength="80" required></label>
     <label>Описание<textarea name="description" placeholder="Имущество, транспорт, достижения, особенности…" rows="5" minlength="10" maxlength="1800" required></textarea></label>
-    <div class="form-row"><label>Уровень<input name="level" type="number" min="1" max="10000" step="1" placeholder="35" required></label><label>Игровые деньги<input name="game_money" type="number" min="0" max="999999999999" step="1" placeholder="2500000" required></label></div>
+    <div class="form-row account-level-fields"><label>Уровень<input name="level" type="number" min="1" max="10000" step="1" placeholder="35" required></label><label>Игровые деньги<input name="game_money" type="number" min="0" max="999999999999" step="1" placeholder="2500000" required></label></div>
     <label>Цена, ₽<input name="price" inputmode="decimal" placeholder="1500.00" required></label>
     <div class="info">Не добавляй пароль, коды входа или другие секретные данные. Передача допускается только владельцем, если это разрешено правилами игры.</div>
     <label class="check"><input type="checkbox" name="ownership" required><span>Я владелец аккаунта и подтверждаю, что имею право его передать.</span></label>
@@ -66,7 +74,7 @@
     <button class="button primary wide" type="submit"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#wallet"></use></svg><span>Создать счёт</span></button>
   </form>
   <div class="heading"><h2>Счета</h2></div><div id="deposits" class="stack"></div>
-  <div class="heading"><h2>Операции</h2></div><div id="events" class="stack"></div>
+  <div class="heading history-heading"><h2>Операции</h2></div><div id="events" class="stack"></div>
 </section>
 <section id="profile" class="page themed-page" hidden>
   <div class="profile-title"><h1>Мой профиль</h1><button id="edit-profile" class="button secondary" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#edit"></use></svg><span>Изменить</span></button></div>
@@ -85,7 +93,7 @@
   <div class="review-banner"><div><h2>Мои отзывы <span id="profile-review-count" class="count">0</span></h2><p>Мнения покупателей после сделок</p></div><svg class="icon review-banner-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/icons.svg#star"></use></svg></div>
   <div id="profile-reviews" class="stack"></div>
   <div class="panel rules"><h3>Правила безопасной сделки</h3><p>Размещай только свои аккаунты, которые разрешено передавать. Не сообщай пароли, коды подтверждения и платёжные данные в RakMarket. Средства резервируются до подтверждения сделки; при проблемах открывай спор.</p></div>
-<div class="release-label" aria-label="Версия приложения">Сборка 2026.11.30-r8</div>
+<div class="release-label" aria-label="Версия приложения">Сборка 2026.11.30-r9</div>
 </section>
 <section id="admin" class="page themed-page" hidden><div class="page-head"><h1>Модерация</h1><p>Объявления и споры.</p></div><div class="heading"><h2>На проверке</h2></div><div id="admin-listings" class="stack"></div><div class="heading"><h2>Споры</h2></div><div id="admin-orders" class="stack"></div></section>
 </main>

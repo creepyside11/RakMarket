@@ -15,8 +15,8 @@ class AssetTest(unittest.TestCase):
         self.assertIn("v="+RELEASE,mini_app_url("https://rakmarket.bothost.tech","wallet"))
         self.assertIn("page=wallet",mini_app_url("https://rakmarket.bothost.tech","wallet"))
 
-    def test_twelve_original_backgrounds(self):
-        for page in ("market","sell","orders","wallet","profile","admin","seller","reviews","listing","topup","secure","support"):
+    def test_eighteen_original_backgrounds(self):
+        for page in ("market","sell","orders","wallet","profile","admin","seller","reviews","listing","topup","secure","support","servers","search","levels","history","avatar","feedback"):
             file=WEB/"backgrounds"/(page+".webp")
             self.assertTrue(file.is_file(),file)
             self.assertEqual(file.read_bytes()[8:12],b"WEBP")
@@ -35,3 +35,5 @@ class AssetTest(unittest.TestCase):
         self.assertIn('class="brand-market"',html)
         self.assertNotIn("BLACK RUSSIA MARKET",html)
         self.assertIn('id="profile-reviews"',html)
+        self.assertIn('id="server-select"',html)
+        self.assertIn('id="catalog-server"',html)

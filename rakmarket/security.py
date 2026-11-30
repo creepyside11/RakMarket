@@ -1,3 +1,4 @@
+from .servers import canonical_server
 import hashlib
 import hmac
 import json
@@ -87,10 +88,13 @@ def field(data, key, label, minimum, maximum):
 def listing_fields(data):
     if data.get("ownership") is not True:
         raise UserError("Подтвердите право владения и разрешённость передачи аккаунта.")
+    server=canonical_server(field(data,"server","Сервер",1,60))
+    if server is None:
+        raise UserError("Выберите сервер из списка.")
     return {
         "title": field(data, "title", "Название", 3, 100),
         "description": field(data, "description", "Описание", 10, 1800),
-        "server": field(data, "server", "Сервер", 1, 60),
+        "server": server,
         "nickname": field(data, "nickname", "Игровой ник", 1, 80),
         "level": integer(data.get("level"), "Уровень", 1, 10000),
         "game_money": integer(data.get("game_money"), "Игровые деньги", 0, 999_999_999_999),

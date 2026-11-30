@@ -25,6 +25,13 @@ class FakeBot:
     def keyboard(self): return None
     async def send(self,*args): pass
 
+class FakeAvatar:
+    def __init__(self): self.calls=[]
+    async def get(self,uid):
+        self.calls.append(uid)
+        if uid==7:return None
+        return ("image/jpeg",b"\xff\xd8\xfftest")
+
 class FakeCrypto:
     def __init__(self): self.deposit=None
     async def create_invoice(self,dep):
@@ -44,6 +51,8 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         app["store"]=self.store
         app["bot"]=FakeBot()
         app["crypto"]=FakeCrypto()
+        self.avatars=FakeAvatar()
+        app["avatars"]=self.avatars
         self.client=TestClient(TestServer(app))
         await self.client.start_server()
 
@@ -97,6 +106,29 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.request("GET","/api/me",1))["balance"],5000)
         await self.request("GET","/api/admin/queue",2,status=403)
         await self.request("GET","/api/admin/queue",99)
+
+    async def test_server_selector_and_authorized_avatar(self):
+        servers=await self.request("GET","/api/servers",1)
+        self.assertEqual(len(servers),92)
+        self.assertEqual(servers[-1]["name"],"TASHKENT")
+        response=await self.client.get("/api/avatars/1",headers=auth(1))
+        self.assertEqual(response.status,200)
+        self.assertEqual(response.content_type,"image/jpeg")
+        self.assertEqual(await response.read(),b"\xff\xd8\xfftest")
+        self.assertIn("no-store",response.headers["Cache-Control"])
+        await self.request("GET","/api/avatars/1",status=401)
+        await self.request("GET","/api/avatars/1",2,status=404)
+        self.assertEqual(self.avatars.calls,[1])
+        await self.request("GET","/api/avatars/7",7,status=404)
+        listing={"title":"Account","description":"Description for testing","server":"92","nickname":"Demo",
+                 "level":"5","game_money":"10000","price":"50","ownership":True}
+        await self.request("POST","/api/listings",1,listing|{"server":"999"},400)
+        item=await self.request("POST","/api/listings",1,listing,201)
+        self.assertEqual(item["server"],"92 · TASHKENT")
+        response=await self.client.get("/api/avatars/1",headers=auth(2))
+        self.assertEqual(response.status,200)
+        self.assertTrue(await response.read())
+        self.assertEqual(self.avatars.calls,[1,7,1])
 
     async def test_public_profiles_and_verified_review(self):
         await self.request("GET","/api/me",1)

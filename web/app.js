@@ -1,7 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
-const state = { me: null, catalog: [], orders: [], orderFilter: "all", page: "market", ready: false, navVersion: 0 };
+const state = { me: null, servers: [], catalog: [], orders: [], orderFilter: "all", page: "market", ready: false, navVersion: 0 };
 const formatter = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 2 });
 const gameFormatter = new Intl.NumberFormat("ru-RU");
 const fmt = (v) => formatter.format(Number(v) / 100);
@@ -68,7 +68,7 @@ async function api(path, data) {
 }
 function updateMe(data) {
   state.me = data; $("top-balance").textContent = fmt(data.balance); $("wallet-balance").textContent = fmt(data.balance);
-  $("profile-name").textContent = data.name; $("profile-initials").textContent=initials(data.name); $("profile-user").textContent = data.username ? "@"+data.username : "Telegram ID: "+data.id;
+  $("profile-name").textContent = data.name; hydrateAvatar($("profile-initials"),data.id,data.name); $("profile-user").textContent = data.username ? "@"+data.username : "Telegram ID: "+data.id;
   $("admin-link").hidden = !data.admin; $("testnet").hidden = !data.testnet;
   $("payments-unavailable").hidden = data.payments_enabled !== false;
   $("deposit-form").querySelector('[type=submit]').disabled = data.payments_enabled === false;
@@ -91,6 +91,42 @@ function ask(title, text, action, label = "Подтвердить") {
 }
 function initials(name) {
   return (String(name||"").trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join("")||"R").toUpperCase();
+}
+const avatarURLs=new Map();
+const avatarRequests=new Map();
+async function getAvatar(id) {
+  const key=String(id);
+  if(avatarURLs.has(key))return avatarURLs.get(key);
+  if(avatarRequests.has(key))return avatarRequests.get(key);
+  const request=(async()=>{
+    try {
+      const response=await fetch("/api/avatars/"+encodeURIComponent(key),{
+        headers:{"X-Telegram-Init-Data":tg.initData},cache:"no-store"
+      });
+      if(!response.ok)return null;
+      const blob=await response.blob();
+      if(!["image/jpeg","image/png","image/webp"].includes(blob.type)||blob.size>524288)return null;
+      const url=URL.createObjectURL(blob);
+      avatarURLs.set(key,url);
+      while(avatarURLs.size>24){
+        const first=avatarURLs.keys().next().value;URL.revokeObjectURL(avatarURLs.get(first));avatarURLs.delete(first);
+      }
+      return url;
+    }catch{return null;}
+    finally{avatarRequests.delete(key);}
+  })();
+  avatarRequests.set(key,request);
+  return request;
+}
+async function hydrateAvatar(node,id,name) {
+  const key=String(id);
+  if(node.dataset.avatarId===key&&node.querySelector("img"))return;
+  node.dataset.avatarId=key;node.textContent=initials(name);
+  const src=await getAvatar(id);
+  if(!src||!node.isConnected||node.dataset.avatarId!==key)return;
+  const img=el("img","telegram-avatar");img.alt="";img.decoding="async";
+  img.addEventListener("load",()=>{if(node.isConnected&&node.dataset.avatarId===key)replace(node,img);},{once:true});
+  img.src=src;
 }
 function starRow(value) {
   const n=el("div","stars");
@@ -141,7 +177,7 @@ async function showPublicProfile(id) {
   const identity=el("div","profile-identity");
   const text=el("div","profile-user-info");
   text.append(el("h2","",p.name||"Продавец"),el("span","muted","На RakMarket с "+new Date(p.created_at).toLocaleDateString("ru-RU")));
-  identity.append(el("div","user-avatar",initials(p.name)),text);
+  const avatar=el("div","user-avatar",initials(p.name));identity.append(avatar,text);hydrateAvatar(avatar,p.id,p.name);
   hero.append(identity);
   if(p.bio)hero.append(el("p","profile-bio",p.bio));
   const stats=el("div","profile-stats");stats.append(...statsContent(p));hero.append(stats);
@@ -175,7 +211,7 @@ function editProfile() {
 }
 function leaveReview(order) {
   let rating=0;
-  const heading=el("div","review-banner compact");
+  const heading=el("div","review-banner compact feedback-banner");
   const title=el("div");title.append(el("h2","","Оставить отзыв"),el("p","",order.seller_name||"Продавец"));heading.append(title,icon("star","review-banner-icon"));
   const choices=el("div","rating-choices");choices.setAttribute("aria-label","Оценка сделки");
   const label=el("p","rating-description","Выберите от 1 до 5 звёзд");
@@ -210,8 +246,42 @@ function showListing(item) {
   },"primary wide"));
   openModal(...nodes);
 }
+function serverOption(s) {
+  const option=el("option","",s.label);option.value=String(s.id);return option;
+}
+function renderServerPicker() {
+  const select=$("server-select"),selected=select.value;
+  const query=$("server-search").value.trim().toUpperCase().replaceAll("Ё","Е");
+  const numberQuery=/^\d{1,2}$/.test(query);
+  const matches=state.servers.filter(s=>numberQuery?Number(query)===s.id:
+    s.label.includes(query)||String(s.alias||"").toUpperCase().replaceAll("Ё","Е").includes(query));
+  const current=state.servers.find(s=>String(s.id)===selected);
+  if(current&&!matches.some(s=>s.id===current.id))matches.unshift(current);
+  const placeholder=el("option","","Выберите сервер");placeholder.value="";
+  replace(select,placeholder,...matches.map(serverOption));
+  select.value=selected;
+  $("server-count").textContent=query?"Найдено: "+matches.length:state.servers.length+" сервера";
+}
+async function loadServers() {
+  state.servers=await api("servers");
+  renderServerPicker();
+  const filter=$("catalog-server"),selected=filter.value;
+  const all=el("option","","Все серверы");all.value="";
+  replace(filter,all,...state.servers.map(serverOption));filter.value=selected;
+}
+function serverId(value) {
+  const text=String(value||"").trim().toUpperCase();
+  const direct=state.servers.find(s=>s.name===text||s.label.toUpperCase()===text||String(s.alias||"").toUpperCase().replaceAll("Ё","Е")===text.replaceAll("Ё","Е"));
+  if(direct)return String(direct.id);
+  const match=text.match(/^(?:№\s*)?(\d{1,2})(?:\s*[·|—-]\s*([A-Z]+))?$/);
+  if(!match)return "";
+  const candidate=state.servers.find(s=>s.id===Number(match[1]));
+  return candidate&&(!match[2]||match[2]===candidate.name)?String(candidate.id):"";
+}
 function renderCatalog() {
   let items = state.catalog.filter(i=>[i.title,i.server,i.nickname,i.description].join(" ").toLowerCase().includes($("search").value.trim().toLowerCase()));
+  const selectedServer=$("catalog-server").value;
+  if(selectedServer)items=items.filter(i=>serverId(i.server)===selectedServer);
   const sort=$("sort").value;
   if (sort==="cheap") items.sort((a,b)=>a.price-b.price);
   if (sort==="expensive") items.sort((a,b)=>b.price-a.price);
@@ -332,7 +402,7 @@ async function init() {
   if(!tg?.initData){notice("Откройте RakMarket в Telegram","В браузере доступен только внешний вид. Для покупок и продаж запустите Mini App из бота.");renderCatalog();return;}
   try {
     $("notice").hidden=true;
-    await refreshMe();state.ready=true;
+    await refreshMe();await loadServers();state.ready=true;
     const requested=new URLSearchParams(location.search).get("page");
     await navigate(["market","sell","orders","wallet","profile"].includes(requested)?requested:"market");
   }catch(e){notice("Не удалось подключиться",e.message,true);renderCatalog();}
@@ -340,6 +410,8 @@ async function init() {
 document.querySelectorAll("[data-nav]").forEach(n=>n.addEventListener("click",()=>navigate(n.dataset.nav)));
 $("edit-profile").addEventListener("click",editProfile);
 $("search").addEventListener("input",renderCatalog);$("sort").addEventListener("change",renderCatalog);
+$("catalog-server").addEventListener("change",renderCatalog);
+$("server-search").addEventListener("input",renderServerPicker);
 $("reload").addEventListener("click",()=>state.ready?loadCatalog().catch(e=>toast(e.message,true)):init());
 $("retry").addEventListener("click",init);
 $("close-modal").addEventListener("click",closeModal);
@@ -352,7 +424,7 @@ $("sell-form").addEventListener("submit",async e=>{
   e.preventDefault();const form=e.currentTarget,submit=form.querySelector("[type=submit]");if(submit.disabled)return;submit.disabled=true;
   try{
     const data=Object.fromEntries(new FormData(form));data.ownership=form.elements.ownership.checked;
-    const item=await api("listings",data); form.reset(); await loadOwn();toast(item.status==="pending"?"Отправлено на модерацию":"Объявление опубликовано");
+    const item=await api("listings",data); form.reset(); renderServerPicker(); await loadOwn();toast(item.status==="pending"?"Отправлено на модерацию":"Объявление опубликовано");
   }catch(e){toast(e.message,true);}finally{submit.disabled=false;}
 });
 $("deposit-form").addEventListener("submit",async e=>{
